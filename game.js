@@ -682,7 +682,7 @@ function renderSettings() {
   set('setBgm', bgmOn); set('setSfx', sfxOn); $('musBtn').classList.toggle('off', !bgmOn);
   const cs0 = $('setCloud'); if (cs0) cs0.textContent = '저장: ' + Cloud.state;
 }
-function openSettings() { audio(); renderSettings(); $('setStory').style.display = inGame ? 'none' : ''; $('setv').classList.add('on'); }
+function openSettings() { audio(); renderSettings(); $('setStory').style.display = inGame ? 'none' : ''; $('setMove').style.display = inGame ? 'none' : ''; $('setv').classList.add('on'); }
 document.querySelectorAll('.setBtn').forEach(b => b.addEventListener('click', openSettings));
 $('setBgm').addEventListener('click', () => { bgmOn = !bgmOn; Platform.set('mg_bgm', bgmOn ? '1' : '0'); renderSettings(); });
 $('musBtn').addEventListener('click', () => { audio(); bgmOn = !bgmOn; Platform.set('mg_bgm', bgmOn ? '1' : '0'); renderSettings(); });
@@ -690,6 +690,70 @@ $('setSfx').addEventListener('click', () => { sfxOn = !sfxOn; muted = !sfxOn; Pl
 renderSettings();
 $('setStory').addEventListener('click', () => { $('setv').classList.remove('on'); openComic(); });
 $('setClose').addEventListener('click', () => $('setv').classList.remove('on'));
+// ---------- 진행 옮기기: 저장 내용을 코드로 바꿔 다른 주소·다른 폰에 붙여 넣기 ----------
+// 코드 모양: MG1.확인값.내용(그대로) / MG2.확인값.내용(압축) — 확인값으로 잘리거나 바뀐 코드를 걸러냄
+const Move = {
+  hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); },
+  b64(u) { let s = ''; for (const b of u) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+  un64(s) { s = atob(s.replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(s, c => c.charCodeAt(0)); },
+  async pipe(u, S) { return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new S('deflate-raw'))).arrayBuffer()); },
+  async encode(o) {
+    const raw = new TextEncoder().encode(JSON.stringify(o)); let ver = 'MG1', u = raw;
+    try { u = await Move.pipe(raw, CompressionStream); ver = 'MG2'; } catch (e) { u = raw; ver = 'MG1'; }
+    const b = Move.b64(u); return ver + '.' + Move.hash(b) + '.' + b;
+  },
+  // 숫자·짧은 이름만 통과시켜 이상한 내용이 게임에 들어오지 않게 함
+  clean(v, d) {
+    if (v === null || typeof v === 'boolean') return v;
+    if (typeof v === 'number') return isFinite(v) ? v : 0;
+    if (typeof v === 'string') return /^[\w.:\- ]{0,40}$/.test(v) ? v : null;
+    if (d > 4 || typeof v !== 'object') return null;
+    if (Array.isArray(v)) return v.slice(0, 200).map(x => Move.clean(x, d + 1));
+    const o = {}; for (const k of Object.keys(v)) if (/^[\w\-]{1,40}$/.test(k) && k !== '__proto__' && k !== 'constructor') o[k] = Move.clean(v[k], d + 1); return o;
+  },
+  async decode(txt) {
+    const m = String(txt).replace(/\s+/g, '').match(/MG([12])\.([0-9a-z]+)\.([\w\-]+)/);
+    if (!m) throw new Error('코드가 아니에요. MG로 시작하는 코드를 전부 복사해 주세요.');
+    if (Move.hash(m[3]) !== m[2]) throw new Error('코드가 중간에 잘렸어요. 처음부터 끝까지 다시 복사해 주세요.');
+    let o;
+    try { let u = Move.un64(m[3]); if (m[1] === '2') u = await Move.pipe(u, DecompressionStream); o = JSON.parse(new TextDecoder().decode(u)); }
+    catch (e) { throw new Error('이 브라우저에서는 코드를 읽지 못했어요. 크롬이나 사파리로 열어 주세요.'); }
+    o = Move.clean(o, 0);
+    const obj = (x) => x && typeof x === 'object' && !Array.isArray(x);
+    if (!obj(o) || !obj(o.items) || !obj(o.stars) || !(o.max >= 1) || typeof o.coins !== 'number') throw new Error('진행 정보가 들어 있지 않은 코드예요.');
+    return o;
+  },
+  desc(o) { return `${o.max}단계 · 별 ${Object.values(o.stars || {}).reduce((a, b) => a + (+b || 0), 0)}개 · 코인 ${o.coins}`; },
+};
+let mvPend = null;
+function mvMsg(t, bad) { const e = $('mvMsg'); e.textContent = t; e.classList.toggle('bad', !!bad); }
+function mvReset() { mvPend = null; $('mvOk').textContent = '불러오기'; }
+async function openMove() {
+  $('setv').classList.remove('on'); mvReset(); mvMsg(''); $('mvIn').value = ''; $('mvOut').value = '코드를 만드는 중…';
+  $('mvNow').textContent = '지금 이 화면의 진행: ' + Move.desc(SAVE); $('mvv').classList.add('on');
+  $('mvOut').value = await Move.encode(SAVE);
+}
+$('setMove').addEventListener('click', openMove);
+$('mvClose').addEventListener('click', () => { $('mvIn').blur(); $('mvv').classList.remove('on'); });
+$('mvCopy').addEventListener('click', async () => {
+  const t = $('mvOut'); let ok = false;
+  try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) {}
+  if (!ok) { t.focus(); t.setSelectionRange(0, t.value.length); try { ok = document.execCommand('copy'); } catch (e) {} }
+  mvMsg(ok ? '복사했어요! 새 주소의 설정 → 진행 옮기기에 붙여 넣으세요.' : '자동 복사가 막혀 있어요. 위 코드를 길게 눌러 전체 선택 후 복사해 주세요.', !ok);
+});
+$('mvIn').addEventListener('input', () => { mvReset(); mvMsg(''); });
+$('mvOk').addEventListener('click', async () => {
+  if (!mvPend) {   // 첫 번째 누름: 내용을 보여 주고 확인받기
+    try { mvPend = await Move.decode($('mvIn').value); } catch (e) { mvMsg(e.message, true); return; }
+    $('mvIn').blur(); $('mvOk').textContent = '네, 바꿀게요';
+    mvMsg(`불러올 진행: ${Move.desc(mvPend)}\n지금 진행(${Move.desc(SAVE)})은 지워져요. 바꿀까요?`); return;
+  }
+  const o = mvPend; mvReset();
+  Platform.set('mg_save_before', JSON.stringify(SAVE));   // 만약을 위해 바꾸기 전 진행을 기기에 남겨 둠
+  for (const k of Object.keys(SAVE)) delete SAVE[k];
+  Object.assign(SAVE, o); normSave(); heartsTick(); save();
+  $('mvv').classList.remove('on'); renderItems(); renderQuestDot(); renderHome(true); sfx.win(); toast('진행을 옮겼어요! ' + SAVE.max + '단계부터 이어서 해요', 2600);
+});
 
 // ---------- 교환 ----------
 async function animSwap(a, b) {
@@ -2138,6 +2202,6 @@ window.__mg = {
   openComic, comicNext, gardenOpen, audio, loseHeart, get sbuf() { return Object.keys(SBUF).length; },
   SAVE: () => SAVE, pressItem: (id) => pressItem(ITEMS.find(x => x.id === id)), useAimItem, startStage, showView, openStage,
   get fx() { return fx; }, get grid() { return grid; }, get ob() { return ob; }, get busy() { return busy; }, get over() { return over; }, get goals() { return goals; }, get moves() { return moves; },
-  bgm, win, shuffleNotice, openDaily, bossTurn, bossDamage, get bossRules() { return bossRules; }, get bossWeak() { return bossWeak; }, set bossWeak(v) { bossWeak = v; }, get bossLastAtk() { return bossLastAtk; }, trySwap, useSkill, get gauge() { return gauge; }, set gaugeAll(v) { gauge = gauge.map(() => v); renderSkills(); }, set movesSet(v) { moves = v; renderHud(); }, M,
+  Move, openMove, bgm, win, shuffleNotice, openDaily, bossTurn, bossDamage, get bossRules() { return bossRules; }, get bossWeak() { return bossWeak; }, set bossWeak(v) { bossWeak = v; }, get bossLastAtk() { return bossLastAtk; }, trySwap, useSkill, get gauge() { return gauge; }, set gaugeAll(v) { gauge = gauge.map(() => v); renderSkills(); }, set movesSet(v) { moves = v; renderHud(); }, M,
 };
 }

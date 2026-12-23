@@ -191,11 +191,27 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 <!-- 결과·안내 창 -->
 <button id="skipFin" class="skipfin">건너뛰기 ▶▶</button>
+<div id="mvv" class="modal"><div class="card"><h2>진행 옮기기</h2>
+<p id="mvNow"></p>
+<b class="mvh">보내기</b>
+<textarea id="mvOut" class="mvt" readonly rows="2" aria-label="내 진행 코드"></textarea>
+<button class="btn" id="mvCopy">코드 복사</button>
+<b class="mvh">가져오기</b>
+<textarea id="mvIn" class="mvt" rows="2" placeholder="복사한 코드를 여기에 붙여 넣으세요" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="가져올 진행 코드"></textarea>
+<p id="mvMsg" role="status"></p>
+<button class="btn" id="mvOk">불러오기</button>
+<button class="btn pink" id="mvClose">닫기</button></div></div>
+<style>
+#mvv p{margin:4px 0;font-size:15px}#mvMsg{white-space:pre-line;color:#3a8f55;word-break:keep-all}#mvMsg.bad{color:#d2426b}
+.mvh{display:block;text-align:left;margin:10px 4px 4px;font-size:17px}
+.mvt{width:100%;font:16px/1.35 monospace;padding:8px 10px;border:3px solid #ffd3e3;border-radius:14px;background:#fff;color:#6b4a5e;resize:none;user-select:text;-webkit-user-select:text;touch-action:auto;word-break:break-all}
+</style>
 <div id="setv" class="modal"><div class="card"><h2>설정</h2>
 <button class="tgl" id="setBgm" role="switch"><span>배경음</span><i></i><b>켬</b></button>
 <button class="tgl" id="setSfx" role="switch"><span>효과음</span><i></i><b>켬</b></button>
 <div id="setCloud" style="font-size:15px;color:#a08c79;text-align:center;margin:6px 0"></div>
 <button class="btn" id="setStory">이야기 다시 보기</button>
+<button class="btn" id="setMove">진행 옮기기</button>
 <button class="btn pink" id="setClose">닫기</button></div></div>
 <style>
 .setBtn{width:48px;padding:0!important;justify-content:center}
@@ -348,11 +364,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 .dx.on{border-color:#5ccf7a;background:#effff2;box-shadow:0 3px 0 #a8e6b8}
 .dx.lock img{filter:brightness(0) opacity(.18)}.dx.lock{background:#f6f1f4}
 </style>
-<script src="logic.js?v=20261223"></script>
-<script src="levels.js?v=20261223"></script>
-<script src="tuned.js?v=20261223"></script>
-<script src="stages.js?v=20261223"></script>
-<script src="game.js?v=20261223"></script>
+<script src="logic.js?v=202612231859"></script>
+<script src="levels.js?v=202612231859"></script>
+<script src="tuned.js?v=202612231859"></script>
+<script src="stages.js?v=202612231859"></script>
+<script src="game.js?v=202612231859"></script>
 <style>
 .dxlv{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff6fa;border:2px solid #ffe3ee;border-radius:12px;padding:4px 8px;font-size:12px;color:#8a5a70}
 .lvup,.shbuy{border:0;border-radius:12px;background:linear-gradient(#ffd24a,#ffb12a);box-shadow:0 3px 0 #d98a12;color:#5a3500;font:inherit;font-size:14px;padding:5px 12px;display:inline-flex;align-items:center;gap:4px}
