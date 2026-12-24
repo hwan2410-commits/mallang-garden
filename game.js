@@ -29,7 +29,7 @@ const INTRO = {
   slime: ['slime', '슬라임', '내 차례에 슬라임을 하나도 못 건드리면 옆으로 번져요.'],
   chest: ['chest', '보물상자', '옆에서 두 번 맞추면 열려요.'],
 };
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const CONTINUE_PRICE = [300, 600, 900], MOVE_COIN = 5;
 const BOSS_NAMES = ['장난꾸러기 슬라임 대장', '투덜 까마귀', '너구리 도둑', '선글라스 두더지', '심술 말벌', '졸린 구름 유령'];
 // 보스마다 고유 규칙 1개 (61단계부터 2회차는 강화판: 규칙 하나 더 + 색 바뀜 + 이름 앞에 '강화')
@@ -216,11 +216,16 @@ const QUESTS = [
   { id: 'star3', name: '별 3개로 클리어하기', stat: 'star3', base: 1, step: 1, reward: 'moves', n: 1 },
   { id: 'pop', name: '블록 터뜨리기', stat: 'popped', base: 300, step: 200, reward: 'hammer', n: 2 },
 ];
+let lastT = 0;   // 이 창이 마지막으로 읽거나 쓴 저장의 시각 (다른 창이 그 뒤에 저장했는지 알아내는 데 씀)
+const starSum = (o) => Object.values(o.stars || {}).reduce((a, b) => a + (+b || 0), 0);
+// 두 저장 중 a가 더 앞선 진행인지: 처음부터 다시 하기·진행 옮기기를 한 시각 → 단계 → 별 → 저장 시각 순서로 비교
+function ahead(a, b) { for (const d of [(+a.rst || 0) - (+b.rst || 0), (+a.max || 1) - (+b.max || 1), starSum(a) - starSum(b), (+a._t || 0) - (+b._t || 0)]) if (d) return d > 0; return false; }
 let SAVE = { v: 2, items: { hammer: 1, missile: 1, shuffle: 1, moves: 1 }, q: {}, stars: {}, max: 1, coins: 100 };
 const readSave = (k) => { try { const o = JSON.parse(Platform.get(k) || 'null'); return o && o.items && typeof o.items === 'object' ? o : null; } catch (e) { return null; } };
 try {
   const s0 = readSave('mg_save') || readSave('mg_save2');   // 저장이 깨졌으면 한 단계 전 백업에서 복구
   if (s0 && s0.items) Object.assign(SAVE, s0);
+  lastT = SAVE._t || 0;
   if (!s0 || !s0.v) { SAVE.v = 2; SAVE.stars = SAVE.stars || {}; SAVE.max = SAVE.max || 1; SAVE.coins = SAVE.coins == null ? 100 : SAVE.coins; }
 } catch (e) {}
 function normSave() {
@@ -275,25 +280,52 @@ Cloud.load = async () => {
     const snap = await Cloud.ref.get();
     if (snap.exists) {
       const d = snap.data(); const r = JSON.parse(d.json);
-      const pristine = !Object.keys(SAVE.stars || {}).length && (SAVE.max || 1) <= 1;
-      if (r && r.items && (pristine || (r._t || 0) > (SAVE._t || 0))) {
-        for (const k of Object.keys(SAVE)) delete SAVE[k];
-        Object.assign(SAVE, r); normSave(); Platform.set('mg_save', JSON.stringify(SAVE)); Cloud.state = '계정에서 불러옴';
-      }
-    } else if (SAVE._t) Cloud.push();
+      const pristine = !SAVE.rst && !Object.keys(SAVE.stars || {}).length && (SAVE.max || 1) <= 1;
+      if (r && r.items && (pristine || ahead(r, SAVE))) { adopt(r); Cloud.state = '계정에서 불러옴'; }
+      else if (r && ahead(SAVE, r)) { Cloud.ready = true; Cloud.push(); }
+    } else if (SAVE._t) { Cloud.ready = true; Cloud.push(); }
   } catch (e) { Cloud.state = '기기에만 저장'; }
   Cloud.ready = true;
 };
+// 앱을 다시 켰을 때: 그사이 다른 기기에서 더 진행했으면 그 진행을 가져오고, 옛 진행으로 덮어쓰지 않음
+Cloud.check = async () => {
+  const snap = await Cloud.ref.get(); if (!snap.exists) return false;
+  const r = JSON.parse(snap.data().json); if (!r || !r.items || !ahead(r, SAVE)) return false;
+  adopt(r); return true;
+};
+Cloud.write = async () => {
+  Cloud.timer = 0;
+  try { if (Cloud.stale) { const got = await Cloud.check(); Cloud.stale = false; if (got) return; } await Cloud.ref.set({ json: JSON.stringify(SAVE), t: SAVE._t }); } catch (e) {}
+};
 Cloud.push = () => {
   if (!Cloud.ok || !Cloud.ready) return; clearTimeout(Cloud.timer);
-  Cloud.timer = setTimeout(() => { try { Cloud.ref.set({ json: JSON.stringify(SAVE), t: SAVE._t }); } catch (e) {} }, 1200);
+  Cloud.timer = setTimeout(Cloud.write, 1200);
 };
-document.addEventListener('visibilitychange', () => { if (document.hidden && Cloud.ok && Cloud.timer) { clearTimeout(Cloud.timer); Cloud.timer = 0; try { Cloud.ref.set({ json: JSON.stringify(SAVE), t: SAVE._t }); } catch (e) {} } });
-let bakT = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (Cloud.ok && Cloud.timer) { clearTimeout(Cloud.timer); Cloud.write(); } return; }
+  syncTabs(); if (Cloud.ok) { Cloud.stale = true; if (!inGame) Cloud.check().then(() => { Cloud.stale = false; }).catch(() => {}); }
+});
+// 다른 창·기기의 더 앞선 진행을 이 창으로 가져옴
+function adopt(o) {
+  for (const k of Object.keys(SAVE)) delete SAVE[k];
+  Object.assign(SAVE, o); normSave(); lastT = SAVE._t || Date.now(); SAVE._t = lastT; lastBody = '';
+  Platform.set('mg_save', JSON.stringify(SAVE)); Platform.set('mg_t', String(lastT));
+  if (booted) { renderItems(); renderQuestDot(); if (!inGame) { renderHome(true); toast('다른 곳에서 한 진행을 가져왔어요', 1600); } }
+}
+// 다른 창이 저장했으면 비교해서 앞선 쪽을 남김. 가져왔으면 true
+function syncTabs() {
+  const mk = Platform.get('mg_t'); if (!mk || mk === String(lastT)) return false;
+  const o = readSave('mg_save'); if (!o || !ahead(o, SAVE)) return false;
+  adopt(o); return true;
+}
+let bakT = 0, lastBody = '';
 function save() {
-  SAVE._t = Date.now(); const s = JSON.stringify(SAVE);
-  if (SAVE._t - bakT > 60000) { bakT = SAVE._t; const old = Platform.get('mg_save'); if (old && old.length > 20) Platform.set('mg_save2', old); }
-  Platform.set('mg_save', s); Cloud.push();
+  if (syncTabs()) return;
+  // 바뀐 게 없으면 저장 시각도 그대로 둠 (가만히 있던 창이 더 새 저장인 것처럼 보이지 않게)
+  const body = JSON.stringify({ ...SAVE, _t: 0, heartT: SAVE.hearts >= HMAX ? 0 : SAVE.heartT }); if (body === lastBody) return;
+  SAVE._t = Math.max(Date.now(), lastT + 1); const s = JSON.stringify(SAVE);
+  if (Math.abs(SAVE._t - bakT) > 60000) { bakT = SAVE._t; const old = Platform.get('mg_save'); if (old && old.length > 20) Platform.set('mg_save2', old); }
+  Platform.set('mg_save', s); lastT = SAVE._t; lastBody = body; Platform.set('mg_t', String(lastT)); Cloud.push();
 }
 const qTarget = (q) => q.base + q.step * SAVE.q[q.id].lv;
 function stat(name, v) {
@@ -366,7 +398,7 @@ function obVis(r, c) { if (!obv[r][c]) obv[r][c] = { sq: 0, sqv: 0, s: 1 }; retu
 const RUN_KEY = 'mg_run';
 function saveRun() {
   if (!inGame || !grid || over) return;
-  Platform.set(RUN_KEY, JSON.stringify({ v: 1, n: stage, mode, day: mode === 'daily' ? todayKey() : '', dn: mode === 'daily' ? dayNum() : 0, g: grid.map(r => r.map(t => t ? [t.kind, t.sp || 0] : 0)), ob, goals: goals.map(({ type, kind, n, max, boss }) => ({ type, kind, n, max, boss })), moves, total, gauge, rest: [...rest], contN, turns, la: bossLastAtk, bw: bossWeak }));
+  Platform.set(RUN_KEY, JSON.stringify({ v: 1, n: stage, mode, day: dayKey, dn: dayN, bst: usedBoost, g: grid.map(r => r.map(t => t ? [t.kind, t.sp || 0] : 0)), ob, goals: goals.map(({ type, kind, n, max, boss }) => ({ type, kind, n, max, boss })), moves, total, gauge, rest: [...rest], contN, turns, la: bossLastAtk, bw: bossWeak }));
 }
 function clearRun() { Platform.set(RUN_KEY, ''); }
 function loadRun() {
@@ -379,10 +411,11 @@ function loadRun() {
   } catch (e) { return null; }
 }
 // ---------- 단계 시작 ----------
-let mode = 'normal', skillMsg = false;
+let mode = 'normal', skillMsg = false, dayKey = '', dayN = 0, usedBoost = [];
 function startStage(n, opt) {
   opt = opt || {};
-  mode = opt.daily ? 'daily' : 'normal';
+  mode = opt.daily ? 'daily' : 'normal'; dayN = opt.daily || 0; dayKey = opt.daily ? (opt.run && opt.run.day) || todayKey() : '';
+  usedBoost = ((opt.run ? opt.run.bst : opt.boost) || []).filter(id => BOOSTS.some(b => b.id === id));
   showView('game');
   const def = opt.daily ? ST.daily(opt.daily) : ST.make(n);
   setTheme(def.boss != null ? def.boss : opt.daily ? opt.daily % 6 : vIdx(n));
@@ -502,7 +535,7 @@ function renderHud() {
 let bossLastAtk = 0;
 const bossEvery = () => { const g = goals.find(x => x.type === 'boss'); return bossRules.includes('anger') && g && g.n <= g.max / 2 ? 2 : 3; };
 const bossHidden = () => bossRules.includes('hide') && bossLastAtk > 0 && turns === bossLastAtk;
-function bossTurnsLeft() { const ev = bossEvery(), u = turns; if (u > 0 && u % ev === 0 && bossLastAtk !== u) return 0; return ev - (u % ev); }
+function bossTurnsLeft() { const ev = bossEvery(), u = turns; if (busy && u > 0 && u % ev === 0 && bossLastAtk !== u) return 0; return ev - (u % ev); }
 function renderBoss() {
   const g = goals.find(x => x.type === 'boss'), ar = $('arena'); if (!g) return;
   const v = Math.max(0, g.shown), pct = v / g.max * 100;
@@ -701,7 +734,9 @@ function cellAt(e) {
 }
 cv.addEventListener('pointerdown', e => {
   audio(); e.preventDefault(); resetHint();
-  if (busy || over || drag || e.isPrimary === false) return;
+  if (e.isPrimary === false) return;
+  if (drag) dropDrag();   // 전화·알림 등으로 '손 뗌' 신호를 놓친 채 남은 끌기를 정리 (안 하면 판이 계속 안 눌림)
+  if (busy || over) return;
   const p = cellAt(e); if (!M.inb(p.r, p.c) || M.isVoid(ob, p.r, p.c)) return;
   if (aim) { useAimItem(aim, p.r, p.c); return; }
   const t = grid[p.r][p.c];
@@ -738,6 +773,10 @@ function settleBack(t) {
   const sx = t.x, sy = t.y, tx = Math.round(sx), ty = Math.round(sy);
   tween(260, k => { if (busy) return; const e = 1 - Math.pow(1 - k, 3) * Math.cos(k * 7); t.x = sx + (tx - sx) * e; t.y = sy + (ty - sy) * e; });
 }
+function dropDrag() {
+  const d = drag; drag = null; if (!d) return;
+  for (const t of [d.t, d.nb]) if (t) { t.press = 0; t.dragSq = 0; t.ox = t.oy = 0; }
+}
 function endDrag() {
   if (!drag) return;
   const d = drag; drag = null; d.t.press = 0; d.t.dragSq = 0;
@@ -753,6 +792,7 @@ function endDrag() {
 }
 cv.addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) endDrag(); });
 cv.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) endDrag(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) dropDrag(); });
 document.addEventListener('touchmove', e => { if (!e.target.closest('.scrollable, .modal .card')) e.preventDefault(); }, { passive: false });
 // ---------- 설정 화면 ----------
 function renderSettings() {
@@ -781,7 +821,7 @@ $('setReset').addEventListener('click', () => {
 });
 function resetAll() {
   for (const k of Object.keys(SAVE)) delete SAVE[k];
-  Object.assign(SAVE, { v: 2, items: { hammer: 1, missile: 1, shuffle: 1, moves: 1 }, q: {}, stars: {}, max: 1, coins: 100 });
+  Object.assign(SAVE, { v: 2, items: { hammer: 1, missile: 1, shuffle: 1, moves: 1 }, q: {}, stars: {}, max: 1, coins: 100, rst: Date.now() });
   Platform.set('mg_save_before', ''); normSave(); save(); Platform.set('mg_save2', ''); clearRun(); renderItems(); renderQuestDot(); renderHome(true); toast('처음부터 새로 시작해요!', 1600);
 }
 // ---------- 게임 방법 ----------
@@ -863,7 +903,7 @@ $('mvOk').addEventListener('click', async () => {
   const o = mvPend; mvReset();
   Platform.set('mg_save_before', JSON.stringify(SAVE));   // 만약을 위해 바꾸기 전 진행을 기기에 남겨 둠
   for (const k of Object.keys(SAVE)) delete SAVE[k];
-  Object.assign(SAVE, o); normSave(); heartsTick(); save(); clearRun();
+  Object.assign(SAVE, o); SAVE.rst = Date.now(); normSave(); heartsTick(); save(); clearRun();
   $('mvv').classList.remove('on'); renderItems(); renderQuestDot(); renderHome(true); sfx.win(); toast('진행을 옮겼어요! ' + SAVE.max + '단계부터 이어서 해요', 2600);
 });
 
@@ -1158,7 +1198,7 @@ async function doWave(seeds, eff, protect, conv, combo, opts) {
   dying = []; obGhost = obGhost.filter(g => g.until > now); for (const [k, h] of obHold) if (h.until <= now) obHold.delete(k);
   const hamNew = ev.conv.some(x => x.sp === 'hammer') && !SAVE.tut.hammer;
   if (hamNew) gt(() => tip('hammer', '네모로 4개를 맞추면 망치 블록! 터지면 망치가 날아가 목표를 쾅 부숴요.', cv, 'down'), 400);
-  if (ev.conv.length) { stat('specials', ev.conv.length); sfx.skill(); if (!hamNew) gt(() => tip('special', '특수 블록이 생겼어요! 옆 블록과 바꾸면 펑 터져요. 특수 블록끼리 바꾸면 더 세져요.', cv, 'down'), 400); }
+  if (ev.conv.length) { stat('specials', ev.conv.length); sfx.skill(); if (!hamNew) gt(() => ev.conv.some(x => x.sp === 'rainbow') ? tip('rainbow', '무지개 구슬이 생겼어요! 아무 동물과 바꾸면 같은 동물이 모두 터져요.', cv, 'down') : tip('special', '특수 블록이 생겼어요! 같은 동물끼리 맞추면 펑 터져요. 특수 블록끼리 바꾸면 더 세져요.', cv, 'down'), 400); }
   for (const { t, r, c } of ev.conv) { t.sqv -= 12; t.s = 1.35; tween(300, k => { t.s = 1.35 - .35 * ease(k); }); burst(c + .5, r + .5, -2, 8); }
   await dropAndFill();
 }
@@ -1189,6 +1229,7 @@ function waitSettle() {
 
 async function afterTurn() {
   for (let q = 0; q < 4; q++) {
+    if (M.findGroups(grid).length) await cascade(null);   // 보스가 바꾼 블록 등으로 맞춰진 채 남은 것도 터뜨림
     if (goals.every(g => g.n <= 0)) { await wait(450); await win(); return; }
     if (moves <= 0) { await wait(450); await lose(); return; }
     if (M.findMove(grid, ob)) break;
@@ -1240,7 +1281,8 @@ function cutIn(i) {
 }
 const useSkill = guard(useSkill0);
 async function useSkill0(i) {
-  if (busy || over || aim) return;
+  if (busy || over) return;
+  if (aim) { aim = null; renderItems(); }
   if (rest.has(i)) { toast(animalName(i) + '는 이번 판엔 쉬어요', 900); return; }
   if (gauge[i] < GM(i)) { toast(animalName(i) + ' 게이지 ' + gauge[i] + '/' + GM(i), 800); return; }
   busy = true; gauge[i] = 0; renderSkills(); sfx.skill(); stat('skills');
@@ -1363,6 +1405,7 @@ function pressItem(it) {
   if (busy) return;
   if ((SAVE.items[it.id] || 0) <= 0) { toast(iga(it.name) + ' 없어요 · 상점이나 퀘스트에서 얻어요', 1200); return; }
   if (it.aim) { aim = it.id; sel = null; renderItems(); toast(it.id === 'hammer' ? '부술 칸을 고르세요' : '미사일을 쏠 칸을 고르세요', 1100); return; }
+  aim = null;
   if (it.id === 'shuffle') { spend(it.id); busy = true; sfx.skill(); toast('섞기!', 700); guard(async () => { await doShuffle(); await afterTurn(); })(); }
   if (it.id === 'moves') { spend(it.id); addMoves(5); saveRun(); }
 }
@@ -1415,9 +1458,9 @@ async function win() {
   const daily = mode === 'daily', prev = SAVE.stars[stage] || 0, first = !prev; let gift = '', village = null, it = null, streak = 0;
   SAVE.coins += bonus;
   if (daily) {
-    it = ITEMS[Math.floor(Math.random() * ITEMS.length)]; SAVE.daily[todayKey()] = 1;
+    it = ITEMS[Math.floor(Math.random() * ITEMS.length)]; SAVE.daily[dayKey] = 1;
     { const ks = Object.keys(SAVE.daily).sort(); while (ks.length > 40) delete SAVE.daily[ks.shift()]; }
-    SAVE.coins += 100; SAVE.items[it.id]++; SAVE.dailyGot = { k: todayKey(), coins: 100 + bonus, item: it.id };
+    SAVE.coins += 100; SAVE.items[it.id]++; SAVE.dailyGot = { k: dayKey, coins: 100 + bonus, item: it.id };
   } else {
     if (SAVE.fails[stage]) delete SAVE.fails[stage];
     SAVE.coins += (first ? 50 : 15) + (st > prev ? (st - prev) * 10 : 0); SAVE.stars[stage] = Math.max(prev, st);
@@ -1490,7 +1533,7 @@ async function lose() {
   const left = goals.filter(g => g.n > 0).map(g => goalName(g) + ' ' + g.n).join(', ');
   const price = CONTINUE_PRICE[Math.min(contN, CONTINUE_PRICE.length - 1)];
   const btns = [];
-  const cont = () => { over = false; contN++; addMoves(5); idle(); };
+  const cont = () => { over = false; contN++; addMoves(5); idle(); renderHud(); };
   btns.push([`코인 ${price}개로 이동 +5`, '', () => { if (SAVE.coins < price) return; SAVE.coins -= price; save(); sfx.coin(); cont(); }, SAVE.coins < price]);
   if (SAVE.items.moves > 0) btns.push(['이동 +5 아이템 쓰기 (' + SAVE.items.moves + '개)', '', () => { SAVE.items.moves--; save(); renderItems(); cont(); }]);
   if (Platform.adsReady) btns.push(['광고 보고 이동 +5', '', async () => { if (await Platform.showRewardAd('moves')) cont(); else { over = false; lose(); } }]);
@@ -2009,8 +2052,8 @@ function renderHearts() {
   const txt = SAVE.hearts >= HMAX ? '가득' : heartLeft();
   document.querySelectorAll('.hearts').forEach(e => { e.querySelector('b').textContent = SAVE.hearts; e.querySelector('small').textContent = txt; });
 }
-setInterval(() => { renderHearts(); if ($('sv').classList.contains('on')) refreshStartBtn(); }, 1000);
-let openN = 1;
+let openN = 1, svDaily = false;   // svDaily: 지금 시작 창이 '오늘의 도전' 창인지 (하트와 상관없음)
+setInterval(() => { renderHearts(); if (!svDaily && $('sv').classList.contains('on')) refreshStartBtn(); }, 1000);
 function refreshStartBtn() {
   heartsTick();
   const ok = SAVE.hearts > 0, go = $('sGo'), buy = $('sBuy');
@@ -2022,6 +2065,7 @@ function refreshStartBtn() {
 const todayKey = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const dayNum = () => { const d = new Date(); return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000); };
 function openDaily() {
+  svDaily = true;
   const done = SAVE.daily[todayKey()];
   const def = ST.daily(dayNum());
   $('sT').textContent = '오늘의 도전';
@@ -2123,7 +2167,7 @@ $('starPill').addEventListener('click', () => { audio(); openStarRewards(); });
 $('stClose').addEventListener('click', () => $('stv').classList.remove('on'));
 
 function openStage(n) {
-  openN = n;
+  openN = n; svDaily = false;
   const def = ST.make(n), s = SAVE.stars[n] || 0;
   $('sT').textContent = n + '단계';
   $('sStars').innerHTML = [0, 1, 2].map(i => `<img src="a/${i < s ? 'star' : 'star_empty'}.webp" alt="">`).join('');
@@ -2153,11 +2197,14 @@ function openStage(n) {
 $('sClose').addEventListener('click', () => $('sv').classList.remove('on'));
 $('sv').addEventListener('pointerdown', e => { if (e.target === $('sv')) $('sv').classList.remove('on'); });
 $('playBtn').addEventListener('click', () => { audio(); openStage(SAVE.max); });
+const allDone = () => inGame && goals.length > 0 && goals.every(g => g.n <= 0);
+const giveBack = (ids) => { ids = (ids || []).filter(id => BOOSTS.some(b => b.id === id)); if (!ids.length) return; ids.forEach(id => { SAVE.boost[id]++; }); save(); };
 $('homeBtn').addEventListener('click', () => {
+  if (allDone()) return;   // 이미 다 깬 판: 곧 클리어 창이 뜸
   if (over) { showView('home'); return; }
-  if (mode === 'daily') { overlay('나갈까요?', '오늘의 도전은 하트가 줄지 않아요.', null, [['계속하기', '', () => {}], ['나가기', 'pink', () => showView('home')]]); return; }
-  if (!turns) { overlay('나갈까요?', '아직 움직이지 않아서 하트가 줄지 않아요.', null, [['계속하기', '', () => {}], ['나가기', 'pink', () => showView('home')]]); return; }
-  overlay('나갈까요?', '지금 나가면 실패로 처리돼서 하트가 1개 줄어요.' + (SAVE.streak >= 2 && stage === SAVE.max ? ' ' + SAVE.streak + '연승도 끊겨요.' : ''), null, [['계속하기', '', () => {}], ['나가기 (하트 -1)', 'pink', () => { giveUp(); showView('home'); }]]);
+  if (mode === 'daily') { overlay('나갈까요?', '오늘의 도전은 하트가 줄지 않아요.', null, [['계속하기', '', () => {}], ['나가기', 'pink', () => { if (!allDone()) showView('home'); }]]); return; }
+  if (!turns) { overlay('나갈까요?', '아직 움직이지 않아서 하트가 줄지 않아요.' + (usedBoost.length ? ' 고른 시작 블록도 돌려드려요.' : ''), null, [['계속하기', '', () => {}], ['나가기', 'pink', () => { if (allDone()) return; giveBack(usedBoost); showView('home'); }]]); return; }
+  overlay('나갈까요?', '지금 나가면 실패로 처리돼서 하트가 1개 줄어요.' + (SAVE.streak >= 2 && stage === SAVE.max ? ' ' + SAVE.streak + '연승도 끊겨요.' : ''), null, [['계속하기', '', () => {}], ['나가기 (하트 -1)', 'pink', () => { if (allDone()) return; giveUp(); showView('home'); }]]);
 });
 
 // ---------- 첫 로딩 화면: 그림을 다 불러오면 '터치해서 시작' (아이폰은 터치해야 소리가 켜져서 여기서 소리도 켬) ----------
@@ -2214,7 +2261,7 @@ document.body.classList.toggle('tiny', window.innerHeight < 590); document.body.
   const font = document.fonts && document.fonts.load ? Promise.race([document.fonts.load('20px Jua', '말랑').catch(() => {}), new Promise(r => setTimeout(r, 3000))]) : 0;
   Promise.all([Promise.all(loads), minShow, cloudP, font, oneInit()]).then(async () => {
     const run = loadRun();
-    showView('home');
+    showView('home'); if (run) Platform.set(RUN_KEY, JSON.stringify(run));   // 시작 화면에서 그냥 꺼도 하던 판이 남아 있게
     requestAnimationFrame(loop);
     if (One.on) { try { One.sdk.setLoadingProgress(100); await One.sdk.startGameAsync(); } catch (e) {} }
     const ld = $('load'); booted = true;
@@ -2224,7 +2271,7 @@ document.body.classList.toggle('tiny', window.innerHeight < 590); document.body.
       if (run) {
         overlay('하던 판이 있어요', (run.mode === 'daily' ? '오늘의 도전' : run.n + '단계') + ' · 남은 이동 ' + run.moves + '번', null, [
           ['이어서 하기', '', () => startStage(run.n, { run, daily: run.mode === 'daily' ? run.dn : 0 })],
-          run.mode === 'daily' || !run.turns ? ['그만하기', 'pink', () => { clearRun(); }] : ['그만하기 (하트 -1)', 'pink', () => { clearRun(); giveUp(run.n); renderHome(); }]]);
+          run.mode === 'daily' || !run.turns ? ['그만하기', 'pink', () => { clearRun(); if (run.mode !== 'daily') giveBack(run.bst); }] : ['그만하기 (하트 -1)', 'pink', () => { clearRun(); giveUp(run.n); renderHome(); }]]);
         Platform.set(RUN_KEY, JSON.stringify(run)); return;   // 고르기 전에 꺼져도 남아 있게
       }
       if (SAVE.max > 3 && attReady()) setTimeout(() => { if (!inGame && !document.querySelector('.modal.on')) attOpen(); }, 700);
