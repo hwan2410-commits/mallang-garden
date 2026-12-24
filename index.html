@@ -4,20 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>말랑동물 매치 가든</title>
-<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<script>window.MG_CFG={web:true,ver:'202612241827'};
+// 원스토어 앱(또는 원스토어 심사 도구) 안에서 열렸을 때만 원스토어 SDK를 게임보다 먼저 불러옴
+(function(){var emb;try{emb=window.self!==window.top}catch(e){emb=true}
+if(emb||/[?&]onestore/.test(location.search))window.__one=import('https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.min.js').then(function(m){return m.createSDK()}).catch(function(){return null});
+else if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})})();</script>
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest">
 <meta name="description" content="같은 동물 3마리를 모아 톡! 말랑말랑 매치 퍼즐">
 <meta property="og:type" content="website"><meta property="og:title" content="말랑동물 매치 가든"><meta property="og:description" content="같은 동물 3마리를 모아 톡! 말랑말랑 매치 퍼즐"><meta property="og:url" content="https://hwan2410-commits.github.io/mallang-garden/"><meta property="og:image" content="https://hwan2410-commits.github.io/mallang-garden/og.jpg">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="말랑가든"><meta name="theme-color" content="#ffe6f0">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="f/jua.css">
 <style>
-:root{color-scheme:light;--ink:#6b4a5e;--pink:#ff6fa5;--cream:#ffffff}
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);color-scheme:light;--ink:#6b4a5e;--pink:#ff6fa5;--cream:#ffffff}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none}
-body{font-family:'Jua',system-ui,sans-serif;color:var(--ink);background:#cdeaff url(a/bg.jpg) center/cover no-repeat}
+body{font-family:'Jua',system-ui,sans-serif;color:var(--ink);background:#cdeaff url(a/bg.webp) center/cover no-repeat}
 button{font:inherit;color:inherit;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.view{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 8px) 8px calc(env(safe-area-inset-bottom) + 8px)}
+.view{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;padding:calc(var(--sat) + 8px) 8px calc(var(--sab) + 8px)}
 .view.on{display:flex}
 .pill{background:rgba(255,255,255,.95);border:3px solid #ffd3e3;border-radius:22px;box-shadow:0 4px 0 rgba(255,140,180,.35);padding:6px 12px}
 .rbtn{border:3px solid #ffd3e3;height:44px;padding:0 12px;border-radius:22px;background:rgba(255,255,255,.95);box-shadow:0 3px 0 rgba(255,140,180,.35);font-size:15px;display:flex;align-items:center;gap:2px;position:relative}
@@ -45,7 +49,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <!-- 첫 로딩 화면 -->
 <div id="load" aria-label="로딩 화면">
 <style>
-#load{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 24px);background:linear-gradient(rgba(255,240,248,.55),rgba(255,255,255,.35) 45%,rgba(220,255,226,.6)),#cdeaff url(a/bg.jpg) center/cover no-repeat;transition:opacity .45s,transform .45s}
+#load{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(var(--sat) + 20px) 20px calc(var(--sab) + 24px);background:linear-gradient(rgba(255,240,248,.55),rgba(255,255,255,.35) 45%,rgba(220,255,226,.6)),#cdeaff url(a/bg.webp) center/cover no-repeat;transition:opacity .45s,transform .45s}
 #load.out{opacity:0;transform:scale(1.06);pointer-events:none}
 #ldLogo{position:relative;text-align:center;line-height:1;margin-top:-8vh}
 #ldSeed{position:relative;width:150px;height:150px;margin:0 auto -34px;background:radial-gradient(circle,rgba(255,250,200,.95),rgba(255,236,150,.45) 40%,rgba(255,255,255,0) 70%);animation:ldGlow 2.4s ease-in-out infinite;pointer-events:none}
@@ -69,8 +73,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #load.ready #ldMsg{font-size:22px;color:#ff6f9f;animation:ldTap 1.1s ease-in-out infinite}
 @keyframes ldTap{50%{transform:scale(1.08);opacity:.75}}
 </style>
-<div id="ldLogo"><div id="ldSeed"><img src="a/gd_seed.png" alt=""></div><small>말랑동물</small><strong><i>매</i><i>치</i><i></i><i>가</i><i>든</i></strong></div>
-<div id="ldPals"><img src="a/rabbit.png" alt=""><img src="a/chick.png" alt=""><img src="a/cat.png" alt=""><img src="a/frog.png" alt=""><img src="a/bear.png" alt=""></div>
+<div id="ldLogo"><div id="ldSeed"><img src="a/gd_seed.webp" alt=""></div><small>말랑동물</small><strong><i>매</i><i>치</i><i></i><i>가</i><i>든</i></strong></div>
+<div id="ldPals"><img src="a/rabbit.webp" alt=""><img src="a/chick.webp" alt=""><img src="a/cat.webp" alt=""><img src="a/frog.webp" alt=""><img src="a/bear.webp" alt=""></div>
 <div id="ldBar"><i></i></div>
 <div id="ldMsg">정원을 준비하고 있어요…</div>
 </div>
@@ -87,12 +91,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 #logo span{font-size:16px;color:#3a9e57;text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff}
 #home{padding:0;background:#9fd88a}
 #home>#hTop,#home>#logo{position:relative;z-index:2}
-#home::before{content:'';position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) + 150px);background:linear-gradient(rgba(255,248,236,.85),rgba(255,248,236,.55) 60%,transparent);z-index:1;pointer-events:none}
-#hTop{padding:calc(env(safe-area-inset-top) + 8px) 8px 0}
+#home::before{content:'';position:absolute;left:0;right:0;top:0;height:calc(var(--sat) + 150px);background:linear-gradient(rgba(255,248,236,.85),rgba(255,248,236,.55) 60%,transparent);z-index:1;pointer-events:none}
+#hTop{padding:calc(var(--sat) + 8px) 8px 0}
 .hearts{display:flex;align-items:center;gap:3px;font-size:17px}.hearts b{font-weight:400}.hearts small{font-size:11px;color:#a07a62;margin-left:2px}
 .heart{display:inline-block;width:20px;height:18px;background:radial-gradient(circle at 30% 30%,#ffd0de,#ff4f7b 60%);clip-path:path('M10 18 C10 18 0 11 0 5.5 C0 2.5 2.4 0 5.2 0 C7.2 0 8.9 1.2 10 3 C11.1 1.2 12.8 0 14.8 0 C17.6 0 20 2.5 20 5.5 C20 11 10 18 10 18Z')}
 #map{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;-webkit-overflow-scrolling:touch}
-#mapIn{position:relative;width:100%;max-width:560px;margin:0 auto;padding-top:170px;background:url(a/map.jpg) center bottom/100% auto repeat-y;box-sizing:content-box;padding-bottom:110px}
+#mapIn{position:relative;width:100%;max-width:560px;margin:0 auto;padding-top:170px;background:url(a/map.webp) center bottom/100% auto repeat-y;box-sizing:content-box;padding-bottom:110px}
 #mapIn svg{position:absolute;left:0;top:170px;width:100%;height:calc(100% - 280px);pointer-events:none}
 #map .row{position:relative;height:96px}
 .node{position:absolute;top:8px;transform:translateX(-50%);width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:radial-gradient(circle at 35% 30%,#fff,#ffd3e4 45%,#ff8db5);box-shadow:0 5px 0 #d8608c;z-index:1}
@@ -110,7 +114,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .node .bs{position:absolute;right:-50px;top:-16px;display:flex;flex-direction:column;align-items:center}.node .bs img{width:52px;height:52px;animation:wig 1.6s infinite}.node .bs i{font-style:normal;font-size:11px;background:#a35bd6;color:#fff;border:2px solid #fff;border-radius:9px;padding:2px 5px;margin-top:-8px}.node .vg i{background:#5ccf7a}.node .vg.got img{filter:grayscale(.6) opacity(.7);animation:none}.node .vg.got i{background:#b5a491}
 #starPill.dot::after{content:'';position:absolute;top:-2px;right:-2px;width:12px;height:12px;border-radius:50%;background:#ff4f7b;border:2px solid #fff}
 .stars .vg{width:80px;height:80px;margin-left:6px;vertical-align:middle;animation:wig 1.2s infinite}
-#playBtn{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);width:min(320px,86%);font-size:22px;z-index:2}
+#playBtn{position:absolute;left:50%;bottom:calc(var(--sab) + 14px);transform:translateX(-50%);width:min(320px,86%);font-size:22px;z-index:2}
 #playBtn:active{transform:translateX(-50%) translateY(3px)}
 .node .buddy{position:absolute;left:-46px;top:-18px;width:50px;height:50px;animation:hop 1s infinite;filter:drop-shadow(0 3px 0 rgba(0,0,0,.15))}
 @keyframes hop{0%,100%{transform:translateY(0) scale(1,1)}40%{transform:translateY(-12px) scale(.95,1.06)}55%{transform:translateY(0) scale(1.1,.88)}}
@@ -118,9 +122,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 #coinPill.bump{animation:bump .25s}
 </style>
 <div id="map" class="scrollable"></div>
-<div id="hTop"><div class="l"><div class="pill hearts"><i class="heart"></i><b>5</b><small>가득</small></div><div class="pill"><i class="coin"></i><span id="hCoin">0</span></div><button class="pill" id="starPill" aria-label="마을 별 보상" style="font:inherit;color:inherit;position:relative">★ <span id="hStars">0</span><small id="vsl" class="vsl"></small></button></div><div class="l"><button class="rbtn questBtn" aria-label="퀘스트"><img src="a/item_quest.png" alt="">퀘스트</button><button class="rbtn setBtn" aria-label="설정"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="#ff8db5" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.3 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div></div>
-<div id="hSide"><button class="side" id="dailyBtn" aria-label="오늘의 도전"><img src="a/ui_daily.png" alt=""><span>오늘의<br>도전</span></button><button class="side" id="dexBtn" aria-label="동물 도감"><img src="a/ui_dex.png" alt=""><span>도감</span></button><button class="side" id="gardenBtn" aria-label="별빛 정원"><img src="a/gd_seed.png" alt=""><span>별빛<br>정원</span></button><button class="side" id="shopBtn" aria-label="상점"><img src="a/item_hammer.png" alt=""><span>상점</span></button><button class="side" id="storyBtn" aria-label="이야기 다시 보기"><img src="a/ui_story.png" alt=""><span>이야기</span></button></div>
+<div id="hTop"><div class="l"><div class="pill hearts"><i class="heart"></i><b>5</b><small>가득</small></div><div class="pill"><i class="coin"></i><span id="hCoin">0</span></div><button class="pill" id="starPill" aria-label="마을 별 보상" style="font:inherit;color:inherit;position:relative">★ <span id="hStars">0</span><small id="vsl" class="vsl"></small></button></div><div class="l"><button class="rbtn questBtn" aria-label="퀘스트"><img src="a/item_quest.webp" alt="">퀘스트</button><button class="rbtn setBtn" aria-label="설정"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="#ff8db5" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.3 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div></div>
+<div id="hSide"><button class="side" id="dailyBtn" aria-label="오늘의 도전"><img src="a/ui_daily.webp" alt=""><span>오늘의<br>도전</span></button><button class="side" id="dexBtn" aria-label="동물 도감"><img src="a/ui_dex.webp" alt=""><span>도감</span></button><button class="side" id="gardenBtn" aria-label="별빛 정원"><img src="a/gd_seed.webp" alt=""><span>별빛<br>정원</span></button><button class="side" id="shopBtn" aria-label="상점"><img src="a/item_hammer.webp" alt=""><span>상점</span></button><button class="side" id="storyBtn" aria-label="이야기 다시 보기"><img src="a/ui_story.webp" alt=""><span>이야기</span></button></div>
 
+<div id="hSide2"><button class="side" id="attBtn" aria-label="출석 선물"><img src="a/gift_chest.webp" alt=""><span>출석<br>선물</span></button></div>
 <button id="playBtn" class="btn"><span id="playN">1</span>단계 시작</button>
 </div>
 
@@ -182,13 +187,15 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div id="goals" class="pill"></div>
   <div id="moves" class="pill">남은 이동<b id="movesN">0</b></div>
 </div>
-<div id="topbar"><div class="l"><button class="rbtn" id="homeBtn" aria-label="홈으로">‹ 홈</button><div class="pill" id="coinPill"><i class="coin"></i><span id="coinN">0</span></div><div class="pill hearts" id="gHearts"><i class="heart"></i><b>5</b><small>가득</small></div></div><div class="l"><button class="rbtn musBtn" id="musBtn" aria-label="배경음 켜기/끄기"><span>🎵</span></button><button class="rbtn questBtn" aria-label="퀘스트"><img src="a/item_quest.png" alt="">퀘스트</button><button class="rbtn setBtn" aria-label="설정"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="#ff8db5" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.3 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div></div>
+<div id="topbar"><div class="l"><button class="rbtn" id="homeBtn" aria-label="홈으로">‹ 홈</button><div class="pill" id="coinPill"><i class="coin"></i><span id="coinN">0</span></div><div class="pill hearts" id="gHearts"><i class="heart"></i><b>5</b><small>가득</small></div></div><div class="l"><button class="rbtn musBtn" id="musBtn" aria-label="배경음 켜기/끄기"><span>🎵</span></button><button class="rbtn questBtn" aria-label="퀘스트"><img src="a/item_quest.webp" alt="">퀘스트</button><button class="rbtn setBtn" aria-label="설정"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="#ff8db5" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.3 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div></div>
 <div id="items"></div>
-<div id="arena"><div class="bimg" id="bimg"><i class="bshadow"></i><img id="bossImg" src="a/boss_0.png" alt=""></div><div class="binfo"><div class="bname"><b id="bossName"></b></div><div class="hp big" id="bossHp"><em></em><i></i><b></b></div><span id="bossAtk"></span></div></div>
-<div id="wrap"><canvas id="cv"></canvas><div id="toast"></div></div>
+<div id="arena"><div class="bimg" id="bimg"><i class="bshadow"></i><img id="bossImg" src="a/boss_0.webp" alt=""></div><div class="binfo"><div class="bname"><b id="bossName"></b></div><div class="hp big" id="bossHp"><em></em><i></i><b></b></div><span id="bossAtk"></span></div></div>
+<div id="wrap"><canvas id="cv"></canvas></div>
 <div id="skills"></div>
 </div>
 
+<div id="toast" role="status"></div>
+<div id="rot"><img src="a/rabbit.webp" alt=""><b>세로로 돌려 주세요</b></div>
 <!-- 결과·안내 창 -->
 <button id="skipFin" class="skipfin">건너뛰기 ▶▶</button>
 <div id="mvv" class="modal"><div class="card"><h2>진행 옮기기</h2>
@@ -209,10 +216,26 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div id="setv" class="modal"><div class="card"><h2>설정</h2>
 <button class="tgl" id="setBgm" role="switch"><span>배경음</span><i></i><b>켬</b></button>
 <button class="tgl" id="setSfx" role="switch"><span>효과음</span><i></i><b>켬</b></button>
+<button class="tgl" id="setVib" role="switch"><span>진동</span><i></i><b>켬</b></button>
 <div id="setCloud" style="font-size:15px;color:#a08c79;text-align:center;margin:6px 0"></div>
+<button class="btn" id="setHelp">게임 방법</button>
 <button class="btn" id="setStory">이야기 다시 보기</button>
 <button class="btn" id="setMove">진행 옮기기</button>
-<button class="btn pink" id="setClose">닫기</button></div></div>
+<button class="btn pink" id="setClose">닫기</button>
+<div class="setfoot"><button id="setPriv">개인정보처리방침</button><button id="setReset">처음부터 다시 하기</button><span id="setVer"></span></div></div></div>
+<div id="hpv" class="modal"><div class="card scrollable"><h2>게임 방법</h2><div id="hpList"></div><button class="btn pink" id="hpClose">닫기</button></div></div>
+<div id="atv" class="modal"><div class="card scrollable"><h2>출석 선물</h2><p style="font-size:14px;margin:0 0 8px">하루에 한 번 선물을 받아요. 하루 빠져도 이어져요.</p><div id="atList"></div><button class="btn" id="atGo"></button><button class="btn pink" id="atClose">닫기</button></div></div>
+<div id="pvv" class="modal"><div class="card scrollable" style="text-align:left"><h2 style="text-align:center">개인정보처리방침</h2><div class="pvt"><!--PRIV-->
+<p>‘말랑동물 매치 가든’(이하 게임)은 이용자의 개인정보를 소중히 여깁니다.</p>
+<h3>1. 수집하는 개인정보</h3><p>게임은 이름, 전화번호, 이메일, 위치 같은 개인정보를 수집하지 않습니다. 회원 가입도 없습니다.</p>
+<h3>2. 기기에 저장되는 정보</h3><p>단계, 별, 코인, 아이템, 설정 같은 게임 진행 정보는 이용자의 기기(브라우저 저장소)에만 저장되며, 게임 운영자의 서버로 전송되지 않습니다.</p>
+<h3>3. 게임 이용 중 외부 서비스가 처리하는 정보</h3><p>게임 파일은 GitHub Pages에서 제공되며, 접속할 때 IP 주소 같은 접속 기록이 GitHub의 방침에 따라 처리될 수 있습니다. 원스토어 앱에서 실행하면 원스토어가 게임별 가명 이용자 번호를 게임에 전달하지만, 게임은 이를 저장하거나 사용하지 않습니다.</p>
+<h3>4. 제3자 제공과 처리 위탁</h3><p>수집하는 개인정보가 없으므로 제3자에게 제공하거나 처리를 맡기지 않습니다. 광고와 유료 결제도 없습니다.</p>
+<h3>5. 보관과 삭제</h3><p>기기에 저장된 진행 정보는 게임 안의 설정 → 처음부터 다시 하기, 또는 브라우저의 사이트 데이터 삭제로 언제든 지울 수 있습니다.</p>
+<h3>6. 어린이 이용자</h3><p>만 14세 미만 어린이를 포함해 누구의 개인정보도 수집하지 않습니다.</p>
+<h3>7. 문의</h3><p>운영자: Derric. 문의는 스토어의 게임 소개 페이지에 있는 판매자 연락처로 보내 주세요.</p>
+<h3>8. 변경 안내</h3><p>내용이 바뀌면 이 화면에서 알려 드립니다. 시행일: 2026년 12월 24일</p>
+<!--/PRIV--></div><button class="btn pink" id="pvClose">닫기</button></div></div>
 <style>
 .setBtn{width:48px;padding:0!important;justify-content:center}
 .tgl{display:flex;align-items:center;width:100%;min-height:56px;margin:8px 0;padding:0 16px;border:3px solid #ffd3e3;border-radius:22px;background:#fff;font-size:20px;gap:10px}
@@ -235,7 +258,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #sItems img{width:36px;height:36px}#sItems b{position:absolute;top:-6px;right:-2px;min-width:20px;height:20px;border-radius:10px;background:#ff6f9f;color:#fff;font-weight:400;font-size:13px;line-height:17px;border:2px solid #fff}
 #sItems .none{opacity:.5}#sItems .none b{background:#aaa}
 </style>
-<div id="sv" class="modal"><div class="card"><h2 id="sT"></h2><div id="sStars" class="stars"></div><p class="lab">목표</p><div id="sGoals"></div><p id="sInfo"></p><p class="lab">가진 아이템</p><div id="sItems"></div><div class="sfoot"><button class="btn" id="sGo">시작</button><button class="btn pink" id="sBuy" style="display:none"></button><button class="btn gray" id="sClose">닫기</button></div></div></div>
+<div id="sv" class="modal"><div class="card"><h2 id="sT"></h2><div id="sStars" class="stars"></div><p class="lab">목표</p><div id="sGoals"></div><p id="sInfo"></p><p class="lab">시작 부스터</p><div id="sItems"></div><p id="sStreak"></p><div class="sfoot"><button class="btn" id="sGo">시작</button><button class="btn pink" id="sBuy" style="display:none"></button><button class="btn gray" id="sClose">닫기</button></div></div></div>
 
 <!-- 퀘스트 -->
 <style>
@@ -248,9 +271,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .qr img{width:32px;height:32px}
 .qr.ready{background:#5ccf7a;color:#fff;box-shadow:0 4px 0 #3a9e57;animation:wig 1.2s infinite}
 </style>
-<div id="dxv" class="modal"><div class="card scrollable"><h2><img src="a/ui_dex.png" alt="" style="width:44px;height:44px;vertical-align:middle">동물 도감</h2><p style="font-size:14px;margin:0 0 8px">별을 모으면 새 친구가 와요. 같은 색 자리에서 한 마리를 골라 함께 플레이해요. 지금 내 별 <b id="dxStar">0</b>개</p><div id="dxList"></div><button class="btn pink" id="dxClose">닫기</button></div></div>
+<div id="dxv" class="modal"><div class="card scrollable"><h2><img src="a/ui_dex.webp" alt="" style="width:44px;height:44px;vertical-align:middle">동물 도감</h2><p style="font-size:14px;margin:0 0 8px">별을 모으면 새 친구가 와요. 같은 색 자리에서 한 마리를 골라 함께 플레이해요. 지금 내 별 <b id="dxStar">0</b>개</p><div id="dxList"></div><button class="btn pink" id="dxClose">닫기</button></div></div>
 <div id="shv" class="modal"><div class="card scrollable"><h2>상점</h2><p style="font-size:14px;margin:0 0 8px">모은 코인으로 아이템을 사요. 내 코인 <b id="shCoin">0</b></p><div id="shList"></div><button class="btn pink" id="shClose">닫기</button></div></div>
-<div id="qv" class="modal"><div class="card scrollable"><h2><img src="a/item_quest.png" alt="">퀘스트</h2><button class="btn" id="qAll" style="display:none;margin:0 0 8px"></button><div id="qList"></div><button class="btn pink" id="qClose">닫기</button></div></div>
+<div id="qv" class="modal"><div class="card scrollable"><h2><img src="a/item_quest.webp" alt="">퀘스트</h2><button class="btn" id="qAll" style="display:none;margin:0 0 8px"></button><div id="qList"></div><button class="btn pink" id="qClose">닫기</button></div></div>
 
 <style>
 .vgi{width:48px;height:48px}
@@ -263,7 +286,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 <!-- 시작 4컷 만화 -->
 <style>
-#comic{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background-color:#fffaf2;background-image:radial-gradient(rgba(255,150,190,.22) 1.6px,transparent 1.8px);background-size:14px 14px;padding:20px 10px calc(env(safe-area-inset-bottom) + 20px);cursor:pointer;-webkit-user-select:none;user-select:none}
+#comic{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background-color:#fffaf2;background-image:radial-gradient(rgba(255,150,190,.22) 1.6px,transparent 1.8px);background-size:14px 14px;padding:20px 10px calc(var(--sab) + 20px);cursor:pointer;-webkit-user-select:none;user-select:none}
 #comic.on{display:flex}
 #cWrap{position:relative;width:min(94vw,560px);aspect-ratio:3/2;border:5px solid #2b2230;border-radius:6px;overflow:hidden;box-shadow:7px 7px 0 #2b2230;background:#fff;transform:rotate(-.6deg)}
 #cImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -284,11 +307,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 #cBub.shout #cTxt{font-size:25px;color:#ff3d72}
 .cnext{position:absolute;right:16px;bottom:6px;font-style:normal;color:#2b2230;animation:bump 1s infinite}
 #cDots{display:flex;gap:8px}#cDots i{width:12px;height:12px;border-radius:3px;background:#fff;border:2px solid #2b2230}#cDots i.on{background:#ff6fa5}
-#cSkip{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:12px;border:3px solid #2b2230;border-radius:12px;background:#fff;color:#2b2230;font:inherit;font-size:15px;padding:3px 12px;box-shadow:3px 3px 0 #2b2230}
+#cSkip{position:absolute;top:calc(var(--sat) + 12px);right:12px;border:3px solid #2b2230;border-radius:12px;background:#fff;color:#2b2230;font:inherit;font-size:15px;padding:3px 12px;box-shadow:3px 3px 0 #2b2230}
 /* 별빛 정원 */
 #gdv{position:fixed;inset:0;z-index:25;display:none;flex-direction:column;align-items:center;background:#cdeec8}
 #gdv.on{display:flex}
-#gdHead{width:100%;max-width:560px;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 8px) 10px 6px}
+#gdHead{width:100%;max-width:560px;display:flex;align-items:center;justify-content:space-between;padding:calc(var(--sat) + 8px) 10px 6px}
 #gdHead h2{margin:0;font-size:24px;font-weight:400;color:#6b4a5e;text-shadow:0 2px 0 #fff}
 #gdInfo{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:0 8px}
 #gdInfo span{background:rgba(255,255,255,.92);border:3px solid #ffd3e3;border-radius:14px;padding:2px 10px;font-size:14px;display:flex;align-items:center;gap:3px}
@@ -302,18 +325,18 @@ button{font:inherit;color:inherit;cursor:pointer}
 .seed img{width:100%;display:block;animation:seedB 3s ease-in-out infinite}
 .seed.whole img{filter:drop-shadow(0 0 18px #fff3a0) drop-shadow(0 0 30px #ffe066)}
 @keyframes seedB{50%{transform:translateY(-6px)}}
-.seed i{position:absolute;left:50%;top:45%;width:30%;aspect-ratio:1;margin:-15% 0 0 -15%;background:url(a/fx_star.png) center/contain no-repeat;transform:rotate(var(--a)) translateY(-175%) rotate(calc(-1*var(--a)));opacity:.3;filter:grayscale(1)}
+.seed i{position:absolute;left:50%;top:45%;width:30%;aspect-ratio:1;margin:-15% 0 0 -15%;background:url(a/fx_star.webp) center/contain no-repeat;transform:rotate(var(--a)) translateY(-175%) rotate(calc(-1*var(--a)));opacity:.3;filter:grayscale(1)}
 .seed i.on{opacity:1;filter:drop-shadow(0 0 6px #ffe066)}
-#gdNext{background:rgba(255,255,255,.95);border-radius:16px;padding:6px 14px;margin-bottom:calc(env(safe-area-inset-bottom) + 10px);font-size:15px;color:#6b4a5e;box-shadow:0 3px 0 rgba(120,170,100,.35)}
+#gdNext{background:rgba(255,255,255,.95);border-radius:16px;padding:6px 14px;margin-bottom:calc(var(--sab) + 10px);font-size:15px;color:#6b4a5e;box-shadow:0 3px 0 rgba(120,170,100,.35)}
 .gdpop{position:absolute;white-space:nowrap;background:#fff;border:3px solid #ffc2d6;border-radius:14px;padding:2px 10px;font-weight:400;font-size:15px;color:#ff5f97;pointer-events:none;z-index:3}
 .gdsp{position:absolute;width:26px;height:26px;pointer-events:none;z-index:3}
 </style>
 <div id="comic" aria-label="이야기"><div id="cWrap"><img id="cImg" alt="이야기 그림"><canvas id="cFx"></canvas><div id="cBig"></div></div><div id="cBub"><b id="cWho"></b><p id="cTxt"></p><i class="cnext">▼</i></div><div id="cDots"></div><button id="cSkip">건너뛰기 ›</button></div>
 <div id="gdv"><div id="gdHead"><h2>★ 별빛 정원</h2><button class="rbtn" id="gdClose">닫기</button></div><div id="gdInfo"></div><div id="gdTabs"></div><div id="gdScene"></div><div id="gdNext"></div></div>
-<div id="cutin"><i></i><img src="a/rabbit.png" alt=""><b></b></div>
+<div id="cutin"><i></i><img src="a/rabbit.webp" alt=""><b></b></div>
 <div id="stv" class="modal"><div class="card scrollable" style="text-align:left"><h2>★ 마을 별 보상</h2><p style="font-size:14px;margin:0 0 6px">마을마다 별 20개를 모으면 동물 친구가 선물을 줘요. 별 3개로 다시 깨서 별을 모아 보세요.</p><div id="stList"></div><button class="btn pink" id="stClose">닫기</button></div></div>
 <style>
-#hSide{position:absolute;left:8px;top:calc(env(safe-area-inset-top) + 70px);z-index:2;display:flex;flex-direction:column;gap:8px}
+#hSide{position:absolute;left:8px;top:calc(var(--sat) + 70px);z-index:2;display:flex;flex-direction:column;gap:8px}
 .side{position:relative;width:64px;border:3px solid #ffd3e3;border-radius:18px;background:rgba(255,255,255,.95);box-shadow:0 4px 0 rgba(255,140,180,.35);padding:4px 2px;display:flex;flex-direction:column;align-items:center;font-size:12px;line-height:1.1}
 .side img{width:40px;height:40px}
 .side.dot::after{content:'';position:absolute;top:-4px;right:-4px;width:14px;height:14px;border-radius:50%;background:#ff4f7b;border:2px solid #fff}
@@ -364,11 +387,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 .dx.on{border-color:#5ccf7a;background:#effff2;box-shadow:0 3px 0 #a8e6b8}
 .dx.lock img{filter:brightness(0) opacity(.18)}.dx.lock{background:#f6f1f4}
 </style>
-<script src="logic.js?v=202612231859"></script>
-<script src="levels.js?v=202612231859"></script>
-<script src="tuned.js?v=202612231859"></script>
-<script src="stages.js?v=202612231859"></script>
-<script src="game.js?v=202612231859"></script>
+<script src="logic.js?v=202612241827"></script>
+<script src="levels.js?v=202612241827"></script>
+<script src="tuned.js?v=202612241827"></script>
+<script src="stages.js?v=202612241827"></script>
+<script src="game.js?v=202612241827"></script>
 <style>
 .dxlv{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff6fa;border:2px solid #ffe3ee;border-radius:12px;padding:4px 8px;font-size:12px;color:#8a5a70}
 .lvup,.shbuy{border:0;border-radius:12px;background:linear-gradient(#ffd24a,#ffb12a);box-shadow:0 3px 0 #d98a12;color:#5a3500;font:inherit;font-size:14px;padding:5px 12px;display:inline-flex;align-items:center;gap:4px}
@@ -400,7 +423,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .dxlv span{display:flex;flex-direction:column;line-height:1.15}.dxlv b{font-weight:400;font-size:14px;color:#ff5f97}.dxlv small{font-size:10px}
 .lvup{font-size:12px!important;padding:4px 6px!important;justify-content:center}
 /* 짧은 화면: 위아래 UI 줄이기 */
-body.compact .view{padding-top:calc(env(safe-area-inset-top) + 4px)!important;padding-bottom:calc(env(safe-area-inset-bottom) + 4px)!important}
+body.compact .view{padding-top:calc(var(--sat) + 4px)!important;padding-bottom:calc(var(--sab) + 4px)!important}
 body.compact #hud{gap:4px}
 body.compact #stage{font-size:12px}body.compact #stage b{font-size:17px}
 body.compact .goal{font-size:17px}body.compact .goal img{width:28px;height:28px}
@@ -467,8 +490,53 @@ body.compact #bossAtk .rc img{width:12px;height:12px}
 body.compact #topbar .musBtn{width:38px;height:38px;font-size:17px}
 </style>
 <style>
-.skipfin{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:none;border:3px solid #fff;border-radius:22px;background:rgba(255,120,160,.95);color:#fff;font:inherit;font-weight:800;font-size:16px;padding:9px 20px;box-shadow:0 4px 0 rgba(190,70,110,.5)}
+.skipfin{position:fixed;left:50%;bottom:max(18px,var(--sab));transform:translateX(-50%);z-index:60;display:none;border:3px solid #fff;border-radius:22px;background:rgba(255,120,160,.95);color:#fff;font:inherit;font-weight:800;font-size:16px;padding:9px 20px;box-shadow:0 4px 0 rgba(190,70,110,.5)}
 .skipfin.on{display:block}
+</style>
+<style>
+/* 안내 메시지: 게임판 가운데 / 홈·창 위에서는 말풍선 모양 */
+#toast{position:fixed;z-index:70}
+#toast.home{width:auto;max-width:86vw;top:44%;font-size:18px;line-height:1.35;background:rgba(255,95,151,.96);border:3px solid #fff;border-radius:20px;padding:10px 18px;text-shadow:none;box-shadow:0 5px 14px rgba(120,40,80,.35)}
+#hSide2{position:absolute;right:8px;top:calc(var(--sat) + 70px);z-index:2;display:flex;flex-direction:column;gap:8px}
+/* 시작 부스터 */
+#sItems{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.bst{position:relative;background:#fff;border:3px solid #ffe3ee;border-radius:16px;padding:5px 2px 4px;display:flex;flex-direction:column;align-items:center;font-size:12px;gap:1px}
+.bst img{width:38px;height:38px;object-fit:contain}
+.bst b{position:absolute;top:-7px;right:-3px;min-width:22px;height:22px;border-radius:11px;background:#ff6f9f;color:#fff;font-weight:400;font-size:13px;line-height:18px;border:2px solid #fff;padding:0 4px}
+.bst em{font-style:normal;font-size:12px;color:#a06a00;display:flex;align-items:center;gap:2px}.bst em .coin{width:13px;height:13px;margin:0;border-width:1px}
+.bst.on{border-color:#5ccf7a;background:#effff2;box-shadow:0 3px 0 #a8e6b8}.bst.on b{background:#3fb863}
+#sStreak{font-size:14px!important;margin:2px 0 6px!important;background:#fff6dc;border-radius:12px;padding:4px 8px;color:#8a5a00}
+#sStreak b{font-weight:400;color:#ff5f97}#sStreak img{width:22px;height:22px;object-fit:contain;vertical-align:middle}
+.stk{display:block;margin-top:8px;background:#fff0a8;border:3px solid #ffd24a;border-radius:14px;padding:5px 10px;font-size:15px;color:#8a4a00}
+body.compact .bst img{width:28px;height:28px}body.compact #sStreak{font-size:12px!important}
+/* 게임 방법 */
+.hp1{display:flex;gap:10px;align-items:center;text-align:left;padding:7px 0;border-top:2px dashed #ffe3ee}
+.hp1 img{width:44px;height:44px;object-fit:contain;flex:none}.hp1 b{font-weight:400;font-size:16px;display:block;color:#d2426b}.hp1 small{font-size:13px;line-height:1.4;color:#7a5a6a;display:block;word-break:keep-all}
+/* 출석 */
+#atList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:6px}
+.att{position:relative;background:#fff;border:3px solid #ffe3ee;border-radius:16px;padding:5px 3px;display:flex;flex-direction:column;align-items:center;font-size:13px;min-height:88px;justify-content:space-between}
+.att small{font-size:12px;color:#a07a8a}.att img{width:38px;height:38px;object-fit:contain}.att:last-child{grid-column:1/-1;background:#fff6dc;border-color:#ffd24a}
+.coin.big{width:32px;height:32px;margin:3px 0;border-width:3px}
+.att.now{border-color:#ff7fac;box-shadow:0 0 0 3px #ffd3e3;animation:wig 1.6s infinite}
+.att.got{opacity:.6}.att.got::after{content:'✓';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;color:#3fb863;text-shadow:0 0 4px #fff,0 0 4px #fff}
+/* 설정 아래 줄, 개인정보처리방침 */
+.setfoot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 14px;margin-top:14px;font-size:13px;color:#a08c79}
+.setfoot button{border:0;background:none;padding:8px 2px;font-size:13px;color:#8a6a7a;text-decoration:underline}
+.pvt{font-family:system-ui,sans-serif}.pvt p{font-size:14px;line-height:1.55;margin:4px 0}.pvt h3{font-size:15px;margin:12px 0 2px;color:#6b4a5e}
+/* 가로로 눕힌 폰 */
+#rot{position:fixed;inset:0;z-index:90;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#ffe6f0;font-size:24px}#rot img{width:90px;height:90px}#rot b{font-weight:400}
+@media (orientation:landscape) and (max-height:480px) and (min-width:560px){#rot{display:flex}}
+.modal{z-index:50}#ov{z-index:52}#cutin{z-index:45}#gdv,#comic{z-index:48}#load{z-index:80}.skipfin{z-index:44!important}.confetti,.bflash,.bossBanner{z-index:46}
+</style>
+<style>
+.bnm{display:block;font-weight:400;font-size:20px;color:#d2426b;margin-bottom:2px}
+#ovP .brl{display:flex;align-items:center;gap:8px;text-align:left;font-size:14px;line-height:1.35;background:#fff6dc;border-radius:12px;padding:6px 8px;margin-top:6px}
+#ovP .brl i{flex:none;font-style:normal;background:#ffb12a;color:#5a3500;border-radius:9px;padding:1px 8px}
+.stars .bimgI{width:140px;height:140px;margin:0}.bimgI.r1{filter:hue-rotate(150deg) saturate(1.15)}.bimgI.r2{filter:hue-rotate(250deg) saturate(1.25) contrast(1.05)}
+body.compact #ov .stars .bimgI{height:92px!important;width:92px!important}
+body.tiny #sStars,body.tiny #sv .lab{display:none}body.tiny #sv .card p{margin:2px 0 8px}
+body.tiny .att{min-height:66px;padding:3px}body.tiny .att img{width:26px;height:26px}body.tiny .coin.big{width:24px;height:24px}
+body.tiny .modal .btn{min-height:44px;margin-top:7px;font-size:17px}
 </style>
 </body>
 </html>

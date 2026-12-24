@@ -30,7 +30,8 @@
   // 전체적으로 이동 횟수를 더 줌 (초반일수록 넉넉하게)
   const ENV = typeof process !== 'undefined' && process.env || {};
   const BASE61 = ENV.BASE61 != null ? +ENV.BASE61 : 1, HARD = ENV.HARD != null ? +ENV.HARD : .6;
-  function EASE(n) { return n <= 20 ? 5 : n <= 40 ? 4 : 3; }
+  const EXTRA = { 21: 2, 46: 3, 51: 1, 52: 1, 54: 1, 60: 2 };   // 출시 점검: 초보 봇이 절반도 못 깨던 판만 더
+  function EASE(n) { return (n <= 20 ? 5 : n <= 40 ? 4 : 5) + (EXTRA[n] || 0); }
 
   function fromDesign(n) {
     const d = LV.L[n - 1], ob = M.emptyOb();
