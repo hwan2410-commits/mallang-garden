@@ -18,8 +18,8 @@ const DEX = [
 const tileImg = (k) => SKIN[k] || KINDS[k];
 const animalName = (k) => { const d = SKIN[k] && DEX.find(x => x.id === SKIN[k]); return d ? d.name : KNAME[k]; };
 const skillName = (k) => { const d = SKIN[k] && DEX.find(x => x.id === SKIN[k]); return d ? d.skill : SKILL_INFO[k]; };
-const OBI = { crate: 'crate1', ice: 'ice1', chain: 'chain', stone: 'stone', slime: 'slime', chest: 'chest' };
-const OBN = { crate: '상자', ice: '얼음', chain: '사슬', stone: '돌', slime: '슬라임', chest: '보물상자' };
+const OBI = { crate: 'crate1', ice: 'ice1', chain: 'chain', stone: 'stone', slime: 'slime', chest: 'chest', balloon: 'balloon', cloud: 'cloud' };
+const OBN = { crate: '상자', ice: '얼음', chain: '사슬', stone: '돌', slime: '슬라임', chest: '보물상자', balloon: '풍선', cloud: '구름' };
 const INTRO = {
   crate1: ['crate1', '나무 상자', '옆에서 동물을 맞추면 부서져요.'],
   crate2: ['crate2', '단단한 상자', '두 번 맞아야 부서져요. 한 번 맞으면 평범한 상자가 돼요.'],
@@ -28,8 +28,10 @@ const INTRO = {
   stone: ['stone', '돌', '보통 매칭으로는 안 깨져요. 특수 블록, 스킬, 아이템으로 부숴요.'],
   slime: ['slime', '슬라임', '내 차례에 슬라임을 하나도 못 건드리면 옆으로 번져요.'],
   chest: ['chest', '보물상자', '옆에서 두 번 맞추면 열려요.'],
+  balloon: ['balloon', '동물 풍선', '풍선에 그려진 동물을 바로 옆에서 맞춰야 터져요. 특수 블록과 스킬로도 터뜨릴 수 있어요.'],
+  cloud: ['cloud', '졸린 구름', '내가 움직일 때마다 옆 칸으로 둥실 떠다녀요. 옆에서 한 번 맞추면 사라져요.'],
 };
-const VERSION = '1.0.1';
+const VERSION = '1.1.0';
 const CONTINUE_PRICE = [300, 600, 900], MOVE_COIN = 5;
 const BOSS_NAMES = ['장난꾸러기 슬라임 대장', '투덜 까마귀', '너구리 도둑', '선글라스 두더지', '심술 말벌', '졸린 구름 유령'];
 // 보스마다 고유 규칙 1개 (61단계부터 2회차는 강화판: 규칙 하나 더 + 색 바뀜 + 이름 앞에 '강화')
@@ -57,7 +59,7 @@ const STAR_GOAL = 20;                                                 // 마을(
 const IMG = {};
 const names = [...KINDS, ...DEX.map(d => d.id), ...DEX.flatMap(d => ['h_' + d.id, 'v_' + d.id, 'pose_' + d.id]), 'boss_0', 'boss_1', 'boss_2', 'boss_3', 'boss_4', 'boss_5', 'bg_0', 'bg_1', 'bg_2', 'bg_3', 'bg_4', 'bg_5', 'ui_hand', ...[0, 1, 2, 3, 4, 5].flatMap(i => ['h_' + i, 'v_' + i]), 'pose_0', 'pose_1', 'pose_2', 'pose_3', 'pose_4', 'pose_5', 'vgift_0', 'vgift_1', 'vgift_2', 'vgift_3', 'vgift_4', 'vgift_5', 'rainbow', 'badge_h', 'badge_v', 'badge_bomb', 'star', 'star_empty', 'skill_ring',
   'fx_star', 'fx_drop', 'fx_petal', 'fx_wood', 'fx_ice', 'fx_stone', ...SKFX, 'item_hammer', 'item_missile',
-  'crate1', 'crate2', 'ice1', 'ice2', 'chain', 'stone', 'slime', 'slime_small', 'chest', 'chest_open',
+  'crate1', 'crate2', 'ice1', 'ice2', 'chain', 'stone', 'slime', 'slime_small', 'chest', 'chest_open', 'balloon', 'balloon_0', 'balloon_1', 'balloon_2', 'balloon_3', 'balloon_4', 'balloon_5', 'cloud', 'cloud_pop', 'gold',
   'rockets_h', 'bomb', 'gift_chest', 'vfx_boom', 'vfx_smoke', 'vfx_sparks', 'vfx_ring', 'vfx_moonbeam', 'vfx_pow'];
 let loadFail = 0;
 const loads = names.map(n => new Promise(res => {
@@ -121,7 +123,7 @@ const bgm = (() => {
     o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + .05);
   }
   let mode = 'lobby';
-  const TEMPO = { lobby: 210, play: 150, boss: 125 };
+  const TEMPO = { lobby: 210, play: 150, boss: 125, bonus: 112 };
   // 게임 중 음악: 같은 동물 마을 음높이를 쓰되 다른 코드 진행 + 통통 튀는 아르페지오 + 박자 베이스
   const PPROG = [[0, 4, 7, 12], [7, 11, 14, 19], [9, 12, 16, 21], [5, 9, 12, 17]];
   const BPROG = [[0, 3, 7, 12], [0, 3, 7, 10], [-2, 2, 5, 9], [-4, 0, 3, 7]];   // 보스: 단조의 긴장감
@@ -173,7 +175,7 @@ function play(k, vol, rate, gap) {
   src.connect(g).connect(AC.destination); src.start(t);
   return true;
 }
-const OB_SFX = { crate: 'crate', ice: 'ice', stone: 'stone', slime: 'slime', chest: 'chest', chain: 'chain' };
+const OB_SFX = { crate: 'crate', ice: 'ice', stone: 'stone', slime: 'slime', chest: 'chest', chain: 'chain', balloon: 'pop', cloud: 'pop' }, OB_RATE = { balloon: 1.5, cloud: .72 };
 const sfx = {
   swap: () => play('swap', 1, 1, .05) || tone(520, .08, 'triangle', .12, 1.4),
   bad: () => play('bad') || tone(260, .14, 'triangle', .14, .7),
@@ -183,7 +185,7 @@ const sfx = {
   special: () => play('line', 1, 1, .08) || (noise(.35, .3, 900), tone(300, .3, 'sawtooth', .06, 3)),
   bomb: () => play('bomb', 1, 1, .07) || (noise(.7, .6, 180), tone(90, .5, 'sine', .45, .35)),
   hammer: () => play('hammer', 1, 1, .06) || tone(500, .1, 'square', .08, .5),
-  ob: (type, soft) => play(OB_SFX[type] || 'crate', soft ? .55 : 1, soft ? 1.15 : 1, .05) || (noise(.12, .35, 2200), tone(900, .06, 'square', .04, .5)),
+  ob: (type, soft) => play(OB_SFX[type] || 'crate', soft ? .55 : 1, OB_RATE[type] || (soft ? 1.15 : 1), .05) || (noise(.12, .35, 2200), tone(900, .06, 'square', .04, .5)),
   crack: () => play('crate', .8, 1, .05) || (noise(.12, .35, 2200), tone(900, .06, 'square', .04, .5)),
   land: () => tone(180 + Math.random() * 40, .05, 'sine', .05, .8),
   coin: () => play('coin', 1, 1, .06) || (tone(1320, .08, 'square', .05), setTimeout(() => tone(1760, .12, 'square', .05), 70)),
@@ -232,7 +234,7 @@ function normSave() {
   SAVE.q = SAVE.q || {};
   QUESTS.forEach(q => { if (!SAVE.q[q.id]) SAVE.q[q.id] = { lv: 0, p: 0 }; });
   SAVE.stars = SAVE.stars || {};
-  SAVE.gifts = SAVE.gifts || {}; SAVE.starClaim = SAVE.starClaim || {}; SAVE.skin = SAVE.skin || [null, null, null, null, null, null]; SAVE.tut = SAVE.tut || {}; SAVE.daily = SAVE.daily || {}; SAVE.seen = SAVE.seen || {}; if (!Array.isArray(SAVE.lv) || SAVE.lv.length !== 6) SAVE.lv = [1, 1, 1, 1, 1, 1];
+  SAVE.gifts = SAVE.gifts || {}; SAVE.starClaim = SAVE.starClaim || {}; SAVE.skin = SAVE.skin || [null, null, null, null, null, null]; SAVE.tut = SAVE.tut || {}; SAVE.daily = SAVE.daily || {}; SAVE.seen = SAVE.seen || {}; SAVE.met = SAVE.met || {}; SAVE.bonus = SAVE.bonus || {}; if (!Array.isArray(SAVE.lv) || SAVE.lv.length !== 6) SAVE.lv = [1, 1, 1, 1, 1, 1];
   const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
   SAVE.coins = Math.max(0, Math.floor(num(SAVE.coins, 100))); SAVE.max = Math.max(1, Math.floor(num(SAVE.max, 1)));
   ITEMS.forEach(it => { SAVE.items[it.id] = Math.max(0, Math.floor(num(SAVE.items[it.id], 0))); });
@@ -398,14 +400,15 @@ function obVis(r, c) { if (!obv[r][c]) obv[r][c] = { sq: 0, sqv: 0, s: 1 }; retu
 const RUN_KEY = 'mg_run';
 function saveRun() {
   if (!inGame || !grid || over) return;
-  Platform.set(RUN_KEY, JSON.stringify({ v: 1, n: stage, mode, day: dayKey, dn: dayN, bst: usedBoost, g: grid.map(r => r.map(t => t ? [t.kind, t.sp || 0] : 0)), ob, goals: goals.map(({ type, kind, n, max, boss }) => ({ type, kind, n, max, boss })), moves, total, gauge, rest: [...rest], contN, turns, la: bossLastAtk, bw: bossWeak }));
+  Platform.set(RUN_KEY, JSON.stringify({ v: 1, n: stage, mode, day: dayKey, dn: dayN, bst: usedBoost, g: grid.map(r => r.map(t => t ? (t.gold ? [t.kind, t.sp || 0, 1] : [t.kind, t.sp || 0]) : 0)), bg: bonusGot, ob, goals: goals.map(({ type, kind, n, max, boss }) => ({ type, kind, n, max, boss })), moves, total, gauge, rest: [...rest], contN, turns, la: bossLastAtk, bw: bossWeak }));
 }
 function clearRun() { Platform.set(RUN_KEY, ''); }
 function loadRun() {
   try {
     const r = JSON.parse(Platform.get(RUN_KEY) || 'null'); if (!r || r.v !== 1) return null;
     const grid8 = (x) => Array.isArray(x) && x.length === H && x.every(q => Array.isArray(q) && q.length === W);
-    if (!grid8(r.g) || !grid8(r.ob) || !Array.isArray(r.goals) || !r.goals.length || !(r.moves >= 0) || !(r.total > 0) || !Array.isArray(r.gauge) || r.gauge.length !== 6) return null;
+    if (!grid8(r.g) || !grid8(r.ob) || !Array.isArray(r.goals) || (!r.goals.length && r.mode !== 'bonus') || !(r.moves >= 0) || !(r.total > 0) || !Array.isArray(r.gauge) || r.gauge.length !== 6) return null;
+    if (r.mode === 'bonus' && !bonusReady(r.n)) return null;
     if (r.mode === 'daily' ? (r.day !== todayKey() || SAVE.daily[todayKey()]) : !(r.n >= 1 && r.n <= SAVE.max)) return null;
     return r;
   } catch (e) { return null; }
@@ -414,21 +417,22 @@ function loadRun() {
 let mode = 'normal', skillMsg = false, dayKey = '', dayN = 0, usedBoost = [];
 function startStage(n, opt) {
   opt = opt || {};
-  mode = opt.daily ? 'daily' : 'normal'; dayN = opt.daily || 0; dayKey = opt.daily ? (opt.run && opt.run.day) || todayKey() : '';
+  mode = opt.daily ? 'daily' : opt.bonus ? 'bonus' : 'normal'; bonusGot = bonusShown = (opt.bonus && opt.run && opt.run.bg) || 0; bonusMute = false; dayN = opt.daily || 0; dayKey = opt.daily ? (opt.run && opt.run.day) || todayKey() : '';
   usedBoost = ((opt.run ? opt.run.bst : opt.boost) || []).filter(id => BOOSTS.some(b => b.id === id));
   showView('game');
-  const def = opt.daily ? ST.daily(opt.daily) : ST.make(n);
+  const def = opt.daily ? ST.daily(opt.daily) : opt.bonus ? ST.bonus(n) : ST.make(n);
+  document.body.classList.toggle('bonus', mode === 'bonus');
   setTheme(def.boss != null ? def.boss : opt.daily ? opt.daily % 6 : vIdx(n));
-  bgm.setMode(def.boss != null ? 'boss' : 'play');
+  bgm.setMode(def.boss != null ? 'boss' : opt.bonus ? 'bonus' : 'play');
   stage = n; $('home').scrollTop = 0; over = false; busy = true; sel = null; aim = null; drag = null; fx = []; parts = []; dying = []; tweens = []; contN = 0; turns = 0; shake = 0; freeze = 0; obGhost = [];
   ob = def.ob.map(row => row.map(o => o && { ...o })); obHold.clear();
   obv = M.emptyOb();
   goals = def.goals.map(g => ({ ...g, shown: g.n, max: g.n }));
   // 같은 판에서 막히면 이동을 몰래 더 줌: 2번 실패 +4, 3번 +7, 5번 +11 (티 내지 않고)
-  const fl = (!opt.daily && SAVE.fails && SAVE.fails[n]) || 0;
+  const fl = (!opt.daily && !opt.bonus && SAVE.fails && SAVE.fails[n]) || 0;
   moves = total = def.moves + (fl >= 5 ? 11 : fl >= 3 ? 7 : fl >= 2 ? 4 : 0); gauge = Array(6).fill(0);
   // 한 판마다 랜덤으로 4마리만 스킬을 쓸 수 있고, 나머지 2마리는 쉬어요
-  { const ids = [0, 1, 2, 3, 4, 5]; for (let q = 5; q > 0; q--) { const j = Math.floor(Math.random() * (q + 1)); [ids[q], ids[j]] = [ids[j], ids[q]]; } rest = new Set(window.__noRest ? [] : ids.slice(4)); }
+  { const ids = [0, 1, 2, 3, 4, 5]; for (let q = 5; q > 0; q--) { const j = Math.floor(Math.random() * (q + 1)); [ids[q], ids[j]] = [ids[j], ids[q]]; } rest = new Set(window.__noRest || opt.bonus ? [] : ids.slice(4)); if (opt.bonus) gauge = gauge.map((_, i) => Math.floor(GM(i) / 2)); }
   grid = M.fillBoard(ob, rand);
   forTiles((t, r, c) => { initTile(t, r, c); t.path = [[r - H - 1 - (W - c) * .15, c], [r, c]]; t.y = t.path[0][0]; t.pi = 0; });
   bossLastAtk = 0; coinHold = 0; resetHint();
@@ -436,7 +440,7 @@ function startStage(n, opt) {
     bossRules = b0 ? [BOSS_RULE[b0.boss]].concat(bossRound >= 1 ? [BOSS_RULE[(b0.boss + 3) % 6]] : []) : []; bossWeak = Math.floor(Math.random() * 6); }
   if (opt.run) {   // 하던 판 이어하기
     const r = opt.run; ob = r.ob.map(row => row.map(o => o && { ...o }));
-    grid = r.g.map((row, y) => row.map((c, x) => c ? initTile(M.tile(c[0], c[1] || null), y, x) : null));
+    grid = r.g.map((row, y) => row.map((c, x) => c ? Object.assign(initTile(M.tile(c[0], c[1] || null), y, x), c[2] ? { gold: true } : null) : null));
     goals = r.goals.map(q => ({ ...q, shown: q.n })); moves = r.moves; total = r.total; gauge = r.gauge.slice(); rest = new Set(r.rest); contN = r.contN || 0; turns = r.turns || 0; bossLastAtk = r.la || 0; bossWeak = r.bw || 0;
   }
   const isBoss = goals.some(g => g.type === 'boss');
@@ -444,13 +448,15 @@ function startStage(n, opt) {
   $('bimg').getAnimations().forEach(a => a.cancel());
   layout(true);
   renderHud(); renderSkills(); renderItems();
-  skillMsg = !opt.run && (n > 3 || !!opt.daily);
-  const gifts = opt.run || opt.daily ? [] : [...(opt.boost || []), ...(n === SAVE.max ? streakGift(SAVE.streak) : [])];
+  if (opt.bonus && !opt.run) { const L = []; forTiles(t => L.push(t)); for (let q = 0; q < 14 && L.length; q++) L.splice(Math.floor(rand() * L.length), 1)[0].gold = true; }
+  skillMsg = !opt.run && !opt.bonus && (n > 3 || !!opt.daily);
+  const gifts = opt.run || opt.daily ? [] : opt.bonus ? ['line', 'line', 'bomb', 'bomb', 'rainbow'] : [...(opt.boost || []), ...(n === SAVE.max ? streakGift(SAVE.streak) : [])];
   waitSettle().then(async () => {
-    if (opt.run) { if (moves <= 0) { lose(); return; } if (!M.findMove(grid, ob)) { await afterTurn(); return; } idle(); return; }
-    for (const id of gifts) { placeBoost(id); await wait(260); }
+    if (opt.run) { if (moves <= 0) { if (mode === 'bonus') bonusEnd(); else lose(); return; } if (!M.findMove(grid, ob)) { await afterTurn(); return; } idle(); return; }
+    for (const id of gifts) { placeBoost(id); await wait(opt.bonus ? 130 : 260); }
+    if (opt.bonus) { if (SAVE.tut.bonus) { toast('블록을 터뜨려 코인을 모아요!', 1300); idle(); } else showBonusIntro(); return; }
     if (def.boss != null) showBossIntro(def.boss);
-    else if (def.newType && INTRO[def.newType]) showIntro(def.newType);
+    else if (metNew(def)) showIntro(metNew(def));
     else { idle(); startTips(); }
   });
 }
@@ -494,6 +500,53 @@ function setTheme(k) {
   document.body.style.backgroundImage = `url(a/${im && im.naturalWidth ? 'bg_' + k : 'bg'}.webp)`;
   bgm.setTheme(k);
 }
+// ---------- 보너스 판: 보스를 처음 이기면 한 번. 목표도 실패도 없이 12번 움직이며 코인을 모음 ----------
+let bonusGot = 0, bonusShown = 0, bonusMute = false;
+const GOLD_COIN = 5, BONUS_CHEST = 20, BONUS_SP = 8;
+const bonusReady = (n) => n % 10 === 0 && !!SAVE.stars[n] && !SAVE.bonus[n];
+function openBonus(n) {
+  if (!bonusReady(n)) return;
+  overlay('보너스 판', n + '단계 보스를 이긴 선물이에요. 12번 움직이는 동안 터뜨린 만큼 코인을 받아요. 하트를 쓰지 않아요.', null, [['시작!', '', () => startStage(n, { bonus: true })], ['나중에 할게요', 'gray', () => {}]]);
+  $('stars').innerHTML = '<img src="a/gold.webp" alt="">';
+}
+function showBonusIntro() {
+  SAVE.tut.bonus = 1; save();
+  overlay('보너스 판!', '실패가 없는 판이에요. 12번 움직이는 동안 블록을 터뜨리면 코인이 쏟아져요. 금화가 붙은 블록은 코인 5개!', null, [['시작!', '', () => idle()]]);
+  $('stars').innerHTML = '<img src="a/gold.webp" alt="">';
+}
+// 코인은 터지는 즉시 저장하고, 화면 숫자는 그 블록이 터지는 순간에 올림
+function bonusAdd(list) {   // list: [{ v: 코인, d: 터지는 시각(ms), r, c, fly }]
+  if (mode !== 'bonus' || bonusMute || !list.length) return;
+  const by = new Map(); let sum = 0;
+  for (const x of list) { sum += x.v; const k = Math.round(x.d / 80) * 80; by.set(k, (by.get(k) || 0) + x.v); }
+  bonusGot += sum; SAVE.coins += sum; coinHold += sum;
+  for (const [d, v] of by) gt(() => { bonusShown = Math.min(bonusGot, bonusShown + v); coinHold = Math.max(0, coinHold - v); renderHud(); bumpGoal(0); }, d + 380);
+  list.filter(x => x.fly).slice(0, 9).forEach(x => gt(() => flyCoin(x.r, x.c), x.d));
+}
+function flyCoin(r, c) {
+  const tgt = $('goal0'); if (!tgt || !inGame) return;
+  const b = cv.getBoundingClientRect(), tr = tgt.getBoundingClientRect(), sz = cs * .55, x0 = b.left + pad + (c + .5) * cs, y0 = b.top + pad + (r + .5) * cs;
+  const el = document.createElement('img'); el.src = 'a/gold.webp'; el.className = 'flyer'; el.style.cssText = `left:${x0 - sz / 2}px;top:${y0 - sz / 2}px;width:${sz}px;height:${sz}px`; document.body.appendChild(el);
+  const dx = tr.left + 20 - x0, dy = tr.top + tr.height / 2 - y0;
+  el.animate([{ transform: 'translate(0,0) scale(.6)' }, { transform: `translate(${dx * .2 + (Math.random() - .5) * 60}px,${dy * .12 + 24}px) scale(1.25)`, offset: .35 }, { transform: `translate(${dx}px,${dy}px) scale(.7)` }], { duration: 560, easing: 'cubic-bezier(.4,0,.6,1)' }).onfinish = () => { el.remove(); sfx.coin(); };
+}
+async function bonusEnd() {
+  if (over) return; over = true; clearRun(); SAVE.bonus[stage] = 1; save();
+  const spN = () => { const L = []; forTiles((t, r, c) => { if (t.sp || t.kind === M.RAINBOW) L.push([r, c]); }); return L; };
+  if (spN().length) {   // 남은 특수 블록을 마저 터뜨려 줌 (건너뛰면 하나에 코인 8개로 바로 계산)
+    let skipped = false; const sb = $('skipFin'); sb.classList.add('on');
+    const skipP = new Promise(r => { sb.onclick = () => { if (skipped) return; skipped = true; r(); }; });
+    const fin = (async () => { toast('남은 특수 블록도 펑펑!', 1000); await wait(500); for (let q = 0; q < 4 && !skipped; q++) { const L = spN(); if (!L.length) break; await doWave(L, [], new Set(), [], 1); await cascade(null); } })().catch(() => {});
+    await Promise.race([fin, skipP]); sb.classList.remove('on'); sb.onclick = null;
+    if (skipped) { const v = spN().length * BONUS_SP; bonusMute = true; bonusGot += v; SAVE.coins += v; }
+  }
+  await wait(450); bonusMute = true; save(); coinHold = 0; bonusShown = bonusGot; renderHud(); sfx.win(); sfx.coin();
+  overlay('보너스 판 끝!', '', null, [[SAVE.max + '단계 하기', '', () => goNext(SAVE.max)], ['홈으로', 'pink', () => showView('home')]]);
+  $('stars').innerHTML = '<img src="a/gold.webp" alt="">';
+  $('ovP').innerHTML = `<span class="rwd"><span><i class="coin"></i>코인 +${bonusGot.toLocaleString('ko-KR')}</span></span><small class="rwdsub">다음 보스를 이기면 또 열려요</small>`;
+}
+// 다음 단계로: 하트가 없으면 시작 창을 열어 줌
+function goNext(n) { heartsTick(); if (SAVE.hearts > 0) startStage(n); else { showView('home'); openStage(n); } }
 function showBossIntro(b) {
   $('ovT').textContent = '보스 등장!';
   $('stars').innerHTML = `<img src="a/boss_${b}.webp" alt="" class="bimgI${bossRound ? ' r' + Math.min(2, bossRound) : ''}">`;
@@ -503,7 +556,9 @@ function showBossIntro(b) {
   bt.onclick = () => { $('ov').classList.remove('on'); idle(); startTips(); }; box.appendChild(bt);
   $('ov').classList.add('on');
 }
+const metNew = (def) => (def.newType && INTRO[def.newType] ? def.newType : ['balloon', 'cloud'].find(t => !SAVE.met[t] && def.ob.some(row => row.some(o => o && o.type === t)))) || null;
 function showIntro(type) {
+  if (type === 'balloon' || type === 'cloud') { SAVE.met[type] = 1; save(); }
   const [img, name, desc] = INTRO[type];
   $('ovT').textContent = '새 장애물: ' + name;
   $('stars').innerHTML = `<img src="a/${img}.webp" alt="" style="width:96px;height:96px">`;
@@ -519,9 +574,13 @@ function goalName(g) { return g.type === 'boss' ? BOSS_NAMES[g.boss] : g.type ==
 function renderHud() {
   $('stageN').textContent = stage;
   $('movesN').textContent = moves;
-  $('coinN').textContent = Math.max(0, SAVE.coins - coinHold).toLocaleString('ko-KR');
+  { const cn = Math.max(0, SAVE.coins - coinHold); $('coinN').textContent = cn >= 100000 ? (Math.floor(cn / 1000) / 10) + '만' : cn.toLocaleString('ko-KR'); }
   const box = $('goals');
-  $('stageN').textContent = mode === 'daily' ? '오늘' : stage;
+  $('stageN').textContent = mode === 'daily' ? '오늘' : mode === 'bonus' ? '보너스' : stage;
+  if (mode === 'bonus') {
+    if (box.dataset.boss !== 'b' || !$('goal0')) { box.innerHTML = '<div class="goal" id="goal0"><img src="a/gold.webp" alt="모은 코인"><span></span></div>'; box.dataset.boss = 'b'; box.classList.remove('many'); }
+    $('goal0').querySelector('span').textContent = bonusShown.toLocaleString('ko-KR'); return;
+  }
   if (goals[0] && goals[0].type === 'boss') {
     const g = goals[0], v = Math.max(0, g.shown), pct = Math.round(v / g.max * 100);
     if (!$('goal0') || box.dataset.boss !== '1') { box.innerHTML = `<div class="goal" id="goal0" style="font-size:17px"><img src="a/ui_crown.webp" alt="">보스전</div>`; box.dataset.boss = '1'; }
@@ -834,7 +893,9 @@ const HELP = [
   ['vfx_boom', '특수 블록끼리 바꾸기', '두 효과가 합쳐져 훨씬 크게 터져요.'],
   ['sk_carrot', '동물 스킬', '같은 동물을 터뜨리면 아래 게이지가 차요. 다 차면 눌러서 써요. 매 판 4마리만 쓸 수 있어요.'],
   ['slime', '방해물', '상자·얼음·보물상자는 옆에서 맞추고, 사슬은 묶인 동물을 맞춰요. 돌은 특수 블록이나 스킬로만 깨져요. 슬라임은 건드리지 않으면 번져요.'],
+  ['balloon', '풍선과 구름', '풍선은 그려진 동물을 바로 옆에서 맞춰야 터져요. 구름은 움직일 때마다 옆 칸으로 떠다니고, 옆에서 한 번 맞추면 사라져요.'],
   ['ui_crown', '보스', '10단계마다 나와요. 블록을 터뜨려 체력을 0으로 만들고, 방해물을 부수면 3배로 아파해요.'],
+  ['gold', '보너스 판', '보스를 처음 이기면 한 번 열려요. 실패 없이 12번 움직이며 코인을 모아요. 금화가 붙은 블록은 코인 5개!'],
   ['ui_heart', '하트', '실패하거나 도중에 나가면 1개 줄고, 30분마다 1개씩 차요.'],
   ['gift_chest', '연승 선물', '새 단계를 연달아 깨면 2연승부터 특수 블록을 들고 시작해요.'],
 ];
@@ -961,7 +1022,19 @@ async function trySwap0(a, b) {
     const sp = M.spreadSlime(grid, ob, rand);
     if (sp) { const v = obVis(sp.r, sp.c); v.s = .2; tween(320, k => { v.s = .2 + .8 * back(k); }); toast('슬라임이 번졌어요', 700); syncSlime(); renderHud(); }
   }
+  if (moves > 0 && !allDone()) await cloudTurn();
   await afterTurn();
+}
+// 구름이 옆 블록과 자리를 바꾸며 둥실 떠감 (자리가 바뀌어 맞춰지면 afterTurn에서 터짐)
+async function cloudTurn() {
+  if (!M.countOb(ob, 'cloud')) return;
+  const mv = M.driftClouds(grid, ob, rand); if (!mv.length) return;
+  for (const { from, to } of mv) { const v = obVis(from[0], from[1]); obv[from[0]][from[1]] = null; obv[to[0]][to[1]] = v; v.ox = from[1] - to[1]; v.oy = from[0] - to[0]; }
+  await tween(300, k => {
+    const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    for (const { from, to, t } of mv) { const v = obVis(to[0], to[1]); v.ox = (from[1] - to[1]) * (1 - e); v.oy = (from[0] - to[0]) * (1 - e); t.x = to[1] + (from[1] - to[1]) * e; t.y = to[0] + (from[0] - to[0]) * e; }
+  });
+  for (const { from, to, t } of mv) { const v = obVis(to[0], to[1]); v.ox = v.oy = 0; v.sqv += 3; t.x = from[1]; t.y = from[0]; }
 }
 
 // 무지개 구슬 + 다른 블록: ① 같은 동물에게 줄이 하나씩 뻗고 ② 닿은 블록이 바뀌는 걸 보여 준 뒤 ③ 터짐
@@ -1150,6 +1223,7 @@ async function doWave(seeds, eff, protect, conv, combo, opts) {
     gt(() => burst(c + .5, r + .5, t.kind, pn), d);
   }
   { const ts = [...new Set(ev.tiles.map(({ r, c }) => Math.round(dl(r, c, 0) / 50) * 50))].sort((a, b) => a - b).slice(0, 10); ts.forEach(t => later(t, () => sfx.pop(combo))); }
+  if (mode === 'bonus') bonusAdd(ev.tiles.map(({ t, r, c }) => ({ v: t.gold ? GOLD_COIN : 1, d: dl(r, c, 0), r, c, fly: !!t.gold })).concat(ev.dmg.broken.filter(x => x.type === 'chest').map(x => ({ v: BONUS_CHEST, d: dl(x.r, x.c, 60), r: x.r, c: x.c, fly: true }))));
   stat('popped', ev.tiles.length);
   // 사슬
   for (const { r, c } of ev.chains) {
@@ -1171,14 +1245,14 @@ async function doWave(seeds, eff, protect, conv, combo, opts) {
   for (const d0 of ev.dmg.broken) {
     const d = obDl(d0.r, d0.c); maxD = Math.max(maxD, d);
     if (d0.type === 'slime') slimeHit = true;
-    const imgN = d0.type === 'chest' ? 'chest_open' : d0.type === 'crate' ? 'crate1' : d0.type === 'ice' ? 'ice2' : OBI[d0.type];
+    const imgN = d0.type === 'chest' ? 'chest_open' : d0.type === 'crate' ? 'crate1' : d0.type === 'ice' ? 'ice2' : d0.type === 'balloon' ? 'balloon_' + (d0.kind || 0) : OBI[d0.type];
     // 부서지는 순간까지 화면에는 남겨 둠
     if (d0.type !== 'slime') goalHit(d0.type, 0, [d0.r, d0.c], OBI[d0.type], d / 1000 + .18);
     else { const gi = goals.findIndex(x => x.type === 'slime'); if (gi >= 0) { if (flyLeft > 0) { flyLeft--; gt(() => flyToGoal(gi, [d0.r, d0.c], OBI.slime), d + 180); } else gt(() => goalArrive(gi), d + 680); } }
     gt(() => {
       fx.push({ type: 'obbreak', ob: d0.type, img: imgN, r: d0.r, c: d0.c, t: 0, life: d0.type === 'chest' ? .9 : .5 });
       obBurst(d0, heavy > 16 ? 6 : 12); if (!froze) { froze = true; freeze = Math.max(freeze, .06); } shake = Math.max(shake, 6); sfx.ob(d0.type);
-      if (d0.type === 'chest') { SAVE.coins += 10; save(); gt(() => sfx.coin(), 150); renderHud(); for (let i = 0; i < 6; i++) parts.push(coinPart(d0.c + .5, d0.r + .5)); }
+      if (d0.type === 'chest') { if (mode !== 'bonus') { SAVE.coins += 10; save(); } gt(() => sfx.coin(), 150); renderHud(); for (let i = 0; i < 6; i++) parts.push(coinPart(d0.c + .5, d0.r + .5)); }
       obv[d0.r][d0.c] = null;
     }, d);
   }
@@ -1203,7 +1277,7 @@ async function doWave(seeds, eff, protect, conv, combo, opts) {
   await dropAndFill();
 }
 function obBurst(d, n) {
-  const m = { crate: 'fx_wood', ice: 'fx_ice', stone: 'fx_stone', slime: 'fx_drop', chest: 'fx_star' }[d.type];
+  const m = { crate: 'fx_wood', ice: 'fx_ice', stone: 'fx_stone', slime: 'fx_drop', chest: 'fx_star', balloon: 'fx_star', cloud: 'fx_petal' }[d.type]; if (d.type === 'cloud') n = Math.min(n, 3);
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, sp = 3 + Math.random() * 5;
     parts.push({ x: d.c + .5, y: d.r + .5, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 4, rot: Math.random() * 6, vr: (Math.random() - .5) * 10, life: .6 + Math.random() * .5, t: 0, img: m,
@@ -1218,6 +1292,7 @@ function coinPart(x, y) {
 async function dropAndFill() {
   const paths = M.gravity(grid, ob, rand);
   for (const [t, path] of paths) {
+    if (t.spawned && mode === 'bonus' && Math.random() < .16) t.gold = true;
     if (t.spawned) { initTile(t, path[0][0], path[0][1]); t.spawned = false; if (t.popin) { t.popin = false; t.s = 0; tween(300, k => { t.s = back(k); }); } }
     t.path = path; t.pi = 0; t.v = 0;
   }
@@ -1230,8 +1305,8 @@ function waitSettle() {
 async function afterTurn() {
   for (let q = 0; q < 4; q++) {
     if (M.findGroups(grid).length) await cascade(null);   // 보스가 바꾼 블록 등으로 맞춰진 채 남은 것도 터뜨림
-    if (goals.every(g => g.n <= 0)) { await wait(450); await win(); return; }
-    if (moves <= 0) { await wait(450); await lose(); return; }
+    if (mode !== 'bonus' && goals.every(g => g.n <= 0)) { await wait(450); await win(); return; }
+    if (moves <= 0) { await wait(450); await (mode === 'bonus' ? bonusEnd() : lose()); return; }
     if (M.findMove(grid, ob)) break;
     await shuffleNotice();
     if (!M.findMove(grid, ob)) forceMove();
@@ -1401,6 +1476,7 @@ function renderItems() {
 }
 function pressItem(it) {
   if (over) return;
+  if (mode === 'bonus') { toast('보너스 판에서는 아이템을 아껴 둘게요', 1300); return; }
   if (aim === it.id) { aim = null; renderItems(); toast('취소했어요', 600); return; }
   if (busy) return;
   if ((SAVE.items[it.id] || 0) <= 0) { toast(iga(it.name) + ' 없어요 · 상점이나 퀘스트에서 얻어요', 1200); return; }
@@ -1520,10 +1596,11 @@ async function win() {
   if (village) $('stars').dataset.gift = village.v;
   const vseg = Math.floor((stage - 1) / 10), vst = vStars(vseg), vready = vst >= STAR_GOAL && !SAVE.starClaim[vseg], vn = VILLAGES[vseg % VILLAGES.length][0];
   const nx = streak ? STREAK_NEXT(streak) : null, sg = streak ? streakGift(streak) : [];
-  overlay('클리어!', '', st, [...(vready ? [['마을 별 보상 받으러 가기', 'pink', () => { showView('home'); openStarRewards(); }]] : []), ['다음 단계', '', () => startStage(stage + 1)], ['홈으로', 'pink', () => showView('home')]]);
+  overlay('클리어!', '', st, [...(vready ? [['마을 별 보상 받으러 가기', 'pink', () => { showView('home'); openStarRewards(); }]] : []), ...(bonusReady(stage) ? [['보너스 판 하기!', 'gold', () => startStage(stage, { bonus: true })]] : []), ['다음 단계', '', () => goNext(stage + 1)], ['홈으로', 'pink', () => showView('home')]]);
   $('ovP').innerHTML = `<span class="rwd"><span><i class="coin"></i>코인 +${gain}</span>${gift ? `<span><img src="a/item_${ITEMS.find(x => x.name === gift).id}.webp" alt="">${gift} +1</span>` : ''}</span>`
     + (bonus ? `<small class="rwdsub">남은 이동 보너스 ${bonus} 포함</small>` : '')
     + (village ? `<small class="rwdsub">마을 선물! ${village.text}</small>` : '')
+    + (bonusReady(stage) ? '<small class="rwdsub">코인이 쏟아지는 보너스 판이 열렸어요! (지도에서 나중에 해도 돼요)</small>' : '')
     + (streak >= 2 ? `<span class="stk">${streak}연승! 다음 판은 ${sg.map(id => BOOSTS.find(b => b.id === id).name).join('·')} 들고 시작해요</span>` : streak && nx ? `<small class="rwdsub">${nx[0]}연승하면 ${nx[1]}을 들고 시작해요</small>` : '')
     + (SAVE.starClaim[vseg] ? '' : vready ? `<small class="rwdsub">★ ${vn} 별 보상을 받을 수 있어요!</small>` : `<small class="rwdsub">★ ${vn} 별 ${Math.min(vst, STAR_GOAL)}/${STAR_GOAL}개 (다 모으면 선물)</small>`);
 }
@@ -1649,10 +1726,14 @@ function drawOb(o, r, c) {
   let n = OBI[o.type];
   if (o.type === 'crate') n = o.hp >= 2 ? 'crate2' : 'crate1';
   if (o.type === 'ice') n = o.hp >= 2 ? 'ice1' : 'ice2';
-  const size = cs * .98 * v.s, cx = pad + (c + .5) * cs, cy = pad + (r + .5) * cs;
-  const wob = o.type === 'slime' ? .03 * Math.sin(now * 3 + r + c) : 0;
+  if (o.type === 'balloon') n = 'balloon_' + (o.kind || 0);
+  const float = o.type === 'cloud' ? Math.sin(now * 1.8 + r * 2 + c) * cs * .035 : o.type === 'balloon' ? Math.sin(now * 2.2 + r + c * 1.7) * cs * .025 : 0;
+  const size = cs * .98 * v.s, cx = pad + (c + .5 + (v.ox || 0)) * cs, cy = pad + (r + .5 + (v.oy || 0)) * cs + float;
+  const wob = o.type === 'slime' ? .03 * Math.sin(now * 3 + r + c) : o.type === 'cloud' ? .02 * Math.sin(now * 2 + c) : 0;
   ctx.save(); ctx.translate(cx, cy + size / 2); ctx.scale(1 + v.sq + wob, 1 - v.sq - wob); ctx.translate(0, -size / 2);
+  if (o.type === 'balloon') ctx.rotate(Math.sin(now * 1.7 + r * 3 + c) * .05);
   img(n, 0, 0, size, size);
+  if (o.type === 'balloon') { ctx.fillStyle = 'rgba(255,255,255,.72)'; ctx.beginPath(); ctx.arc(0, -size * .085, size * .325, 0, 7); ctx.fill(); img(tileImg(o.kind || 0), 0, -size * .095, size * .56, size * .56); }
   if (v.flash) { ctx.globalCompositeOperation = 'lighter'; img(n, 0, 0, size, size, 0, v.flash * .8); }
   ctx.restore();
 }
@@ -1711,6 +1792,7 @@ function drawTile(t) {
   else if (stripe) img(sk, 0, 0, size * 1.04, size * 1.04);
   else img(tileImg(t.kind), 0, 0, size, size);
   ctx.shadowBlur = 0;
+  if (t.gold) img('gold', -size * .24, size * .25, size * .42 * (1 + .06 * Math.sin(now * 4 + t.id)), size * .42);
   if (t.sp && !t.spHidden) {
     const wob = Math.sin(now * 7 + t.id);
     if ((t.sp === 'h' || t.sp === 'v') && IMG[t.sp + '_' + (SKIN[t.kind] || t.kind)] && IMG[t.sp + '_' + (SKIN[t.kind] || t.kind)].naturalWidth) {
@@ -1907,7 +1989,12 @@ function drawFx(f) {
     } else if (f.ob === 'chest') {
       const b2 = k < .3 ? back(k / .3) : 1; ctx.shadowColor = '#ffe066'; ctx.shadowBlur = 30 * (1 - k);
       img(f.img, cx, cy - b2 * cs * .25, cs * 1.25, cs * 1.25, 0, k < .7 ? 1 : (1 - k) / .3);
-    } else img(f.img, cx, cy - k * cs * .3, cs * (1 + k * .5), cs * (1 + k * .5), 0, 1 - k);
+    } else if (f.ob === 'balloon') {
+      // 풍선이 순간 부풀었다가 팡
+      const e = k < .22 ? 1 + k * 1.6 : 1.35 + (k - .22) * .5; if (k < .3) img(f.img, cx, cy, cs * e, cs * e, 0, 1);
+      img('vfx_pow', cx, cy, cs * (.7 + k * 1.3), cs * (.7 + k * 1.3), k, k < .15 ? 0 : Math.max(0, 1 - (k - .15) / .6));
+    } else if (f.ob === 'cloud') img('cloud_pop', cx, cy - k * cs * .2, cs * (.8 + ease(k) * 1.1), cs * (.8 + ease(k) * 1.1), k * .4, 1 - k * k);
+    else img(f.img, cx, cy - k * cs * .3, cs * (1 + k * .5), cs * (1 + k * .5), 0, 1 - k);
   } else if (f.type === 'chainbreak') {
     if (k < 0) { ctx.restore(); return; } img('chain', cx - k * cs * .5, cy + k * k * cs * 1.4, cs * .9, cs * .9, -k * 3, 1 - k);
     img('chain', cx + k * cs * .4, cy + k * k * cs, cs * .9, cs * .9, k * 2, (1 - k) * .6);
@@ -2002,7 +2089,7 @@ function showView(v) {
   $('home').classList.toggle('on', v === 'home');
   $('app').classList.toggle('on', v === 'game');
   $('ov').classList.remove('on');
-  if (v === 'home') { busy = false; over = false; grid = null; fx = []; parts = []; dying = []; clearRun(); renderHome(true); document.body.style.backgroundImage = ''; }
+  if (v === 'home') { document.body.classList.remove('bonus'); busy = false; over = false; grid = null; fx = []; parts = []; dying = []; clearRun(); renderHome(true); document.body.style.backgroundImage = ''; }
   else layout(true);
 }
 function renderHome(scroll) {
@@ -2037,7 +2124,7 @@ function drawMap(force, toCur) {
   for (let i = i0; i <= i1; i++) {
     const n = top - i, s = SAVE.stars[n] || 0, locked = n > SAVE.max, cur = n === SAVE.max, nt = ST.NEW_AT[n];
     html += `<div class="row" style="position:absolute;left:0;right:0;top:${MAP_TOP + i * RH}px"><button class="node${locked ? ' lock' : ''}${cur ? ' cur' : ''}${s ? ' done' : ''}" style="left:${nodeX(n)}%" data-n="${n}" ${locked ? 'disabled' : ''} aria-label="${n}단계">
-      ${nt && !s ? `<span class="nt"><img src="a/${INTRO[nt][0]}.webp" alt=""><i>새 장애물</i></span>` : ''}${n % 10 === 0 ? `<span class="bs"><img src="a/boss_${vIdx(n)}.webp" alt="보스"><i>보스</i></span>` : ''}${n % 10 === 0 ? `<span class="vg${SAVE.gifts[n] ? ' got' : ''}"><img src="a/vgift_${vIdx(n)}.webp" alt="마을 선물"><i>${SAVE.gifts[n] ? '받음' : '선물'}</i></span>` : ''}${cur ? `<img class="buddy" src="a/${KINDS[Math.floor((n - 1) / 5) % 6]}.webp" alt="">` : ''}<b>${n}</b><span class="st">${[0, 1, 2].map(k => `<img src="a/${k < s ? 'star' : 'star_empty'}.webp" alt="">`).join('')}</span></button></div>`;
+      ${nt && !s ? `<span class="nt"><img src="a/${INTRO[nt][0]}.webp" alt=""><i>새 장애물</i></span>` : ''}${n % 10 === 0 ? `<span class="bs"><img src="a/boss_${vIdx(n)}.webp" alt="보스"><i>보스</i></span>` : ''}${bonusReady(n) ? `<span class="vg bn" data-n="${n}"><img src="a/gold.webp" alt="보너스 판"><i>보너스!</i></span>` : n % 10 === 0 ? `<span class="vg${SAVE.gifts[n] ? ' got' : ''}"><img src="a/vgift_${vIdx(n)}.webp" alt="마을 선물"><i>${SAVE.gifts[n] ? '받음' : '선물'}</i></span>` : ''}${cur ? `<img class="buddy" src="a/${KINDS[Math.floor((n - 1) / 5) % 6]}.webp" alt="">` : ''}<b>${n}</b><span class="st">${[0, 1, 2].map(k => `<img src="a/${k < s ? 'star' : 'star_empty'}.webp" alt="">`).join('')}</span></button></div>`;
   }
   // 단계 사이를 잇는 점선 길 (보이는 구간만)
   const hh = (i1 - i0 + 1) * RH, pts = []; for (let i = i0 - 1; i <= i1 + 1; i++) { const n = top - i; if (n >= 1 && n <= top) pts.push(`${nodeX(n)},${(i - i0) * RH + 46}`); }
@@ -2045,7 +2132,7 @@ function drawMap(force, toCur) {
   box.innerHTML = `<svg style="top:${MAP_TOP + i0 * RH}px;height:${hh}px" viewBox="0 0 100 ${hh}" preserveAspectRatio="none" aria-hidden="true">${pl('stroke="#fff" stroke-width="9" stroke-dasharray="1 16" opacity=".95"')}${pl('stroke="rgba(150,110,70,.25)" stroke-width="16"')}</svg>` + html;
 }
 { let q = 0; $('map').addEventListener('scroll', () => { if (!q) q = requestAnimationFrame(() => { q = 0; if ($('home').classList.contains('on')) drawMap(); }); }, { passive: true }); }
-$('map').addEventListener('click', e => { const b = e.target.closest('.node:not(.lock)'); if (b) { audio(); openStage(+b.dataset.n); } });
+$('map').addEventListener('click', e => { const q = e.target.closest('.vg.bn'); if (q) { audio(); openBonus(+q.dataset.n); return; } const b = e.target.closest('.node:not(.lock)'); if (b) { audio(); openStage(+b.dataset.n); } });
 window.addEventListener('resize', () => { document.body.classList.toggle('tiny', window.innerHeight < 590); if (!inGame) { mapRange = ''; drawMap(); } });
 function renderHearts() {
   heartsTick();
@@ -2203,6 +2290,7 @@ $('homeBtn').addEventListener('click', () => {
   if (allDone()) return;   // 이미 다 깬 판: 곧 클리어 창이 뜸
   if (over) { showView('home'); return; }
   if (mode === 'daily') { overlay('나갈까요?', '오늘의 도전은 하트가 줄지 않아요.', null, [['계속하기', '', () => {}], ['나가기', 'pink', () => { if (!allDone()) showView('home'); }]]); return; }
+  if (mode === 'bonus') { overlay('그만할까요?', '지금까지 모은 코인 ' + bonusGot + '개는 그대로 가져가요. 이 보너스 판은 다시 할 수 없어요.', null, [['계속하기', '', () => {}], ['그만하기', 'pink', () => { SAVE.bonus[stage] = 1; save(); showView('home'); }]]); return; }
   if (!turns) { overlay('나갈까요?', '아직 움직이지 않아서 하트가 줄지 않아요.' + (usedBoost.length ? ' 고른 시작 블록도 돌려드려요.' : ''), null, [['계속하기', '', () => {}], ['나가기', 'pink', () => { if (allDone()) return; giveBack(usedBoost); showView('home'); }]]); return; }
   overlay('나갈까요?', '지금 나가면 실패로 처리돼서 하트가 1개 줄어요.' + (SAVE.streak >= 2 && stage === SAVE.max ? ' ' + SAVE.streak + '연승도 끊겨요.' : ''), null, [['계속하기', '', () => {}], ['나가기 (하트 -1)', 'pink', () => { if (allDone()) return; giveUp(); showView('home'); }]]);
 });
@@ -2269,9 +2357,9 @@ document.body.classList.toggle('tiny', window.innerHeight < 590); document.body.
       webBack();
       if (!SAVE.tut.story) { setTimeout(() => openComic(() => { if (SAVE.max === 1 && !SAVE.stars[1]) startStage(1); }), 350); return; }
       if (run) {
-        overlay('하던 판이 있어요', (run.mode === 'daily' ? '오늘의 도전' : run.n + '단계') + ' · 남은 이동 ' + run.moves + '번', null, [
-          ['이어서 하기', '', () => startStage(run.n, { run, daily: run.mode === 'daily' ? run.dn : 0 })],
-          run.mode === 'daily' || !run.turns ? ['그만하기', 'pink', () => { clearRun(); if (run.mode !== 'daily') giveBack(run.bst); }] : ['그만하기 (하트 -1)', 'pink', () => { clearRun(); giveUp(run.n); renderHome(); }]]);
+        overlay('하던 판이 있어요', (run.mode === 'daily' ? '오늘의 도전' : run.mode === 'bonus' ? '보너스 판' : run.n + '단계') + ' · 남은 이동 ' + run.moves + '번', null, [
+          ['이어서 하기', '', () => startStage(run.n, { run, daily: run.mode === 'daily' ? run.dn : 0, bonus: run.mode === 'bonus' })],
+          run.mode === 'bonus' ? ['그만하기', 'pink', () => { clearRun(); SAVE.bonus[run.n] = 1; save(); renderHome(); }] : run.mode === 'daily' || !run.turns ? ['그만하기', 'pink', () => { clearRun(); if (run.mode !== 'daily') giveBack(run.bst); }] : ['그만하기 (하트 -1)', 'pink', () => { clearRun(); giveUp(run.n); renderHome(); }]]);
         Platform.set(RUN_KEY, JSON.stringify(run)); return;   // 고르기 전에 꺼져도 남아 있게
       }
       if (SAVE.max > 3 && attReady()) setTimeout(() => { if (!inGame && !document.querySelector('.modal.on')) attOpen(); }, 700);

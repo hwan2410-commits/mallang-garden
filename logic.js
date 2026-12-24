@@ -1,10 +1,11 @@
 // 말랑동물 매치 가든 — 순수 게임 로직 (화면과 분리, node에서 테스트 가능)
 // 보드: g[r][c] = 동물 타일 또는 null, ob[r][c] = 장애물 또는 null
 // 장애물 종류: void(빈 칸, 보드 아님) / crate(hp1~2) / ice(hp1~2) / stone(특수 효과로만) / slime / chest(hp2) / chain(타일 위에 씌움)
+//   balloon(kind와 같은 동물이 옆에서 터져야 터짐) / cloud(차례마다 옆 칸으로 떠다님, 옆에서 한 번)
 (function (root) {
   const W = 8, H = 8, K = 6;
   const RAINBOW = -1;
-  const BLOCKERS = ['crate', 'ice', 'stone', 'slime', 'chest'];
+  const BLOCKERS = ['crate', 'ice', 'stone', 'slime', 'chest', 'balloon', 'cloud'];
 
   function rng(seed) {
     let s = seed >>> 0 || 1;
@@ -231,17 +232,18 @@
   // 반환: { broken:[{r,c,type}], damaged:[{r,c,type}], unchained:[{r,c}] }
   function applyDamage(g, ob, cleared, hits) {
     const done = new Set(), res = { broken: [], damaged: [], unchained: [] };
-    const hit = (r, c, direct) => {
+    const hit = (r, c, direct, kind) => {
       if (!inb(r, c)) return; const o = ob[r][c]; if (!o || o.type === 'void' || o.type === 'chain') return;
       const k = r * W + c; if (done.has(k)) return;
       if (o.type === 'stone' && !direct) return;
+      if (o.type === 'balloon' && !direct && kind !== o.kind) return;   // 풍선은 그려진 동물이 옆에서 터질 때만
       done.add(k);
       o.hp = (o.hp || 1) - 1;
-      if (o.hp <= 0) { ob[r][c] = null; res.broken.push({ r, c, type: o.type }); }
+      if (o.hp <= 0) { ob[r][c] = null; res.broken.push({ r, c, type: o.type, kind: o.kind }); }
       else res.damaged.push({ r, c, type: o.type });
     };
     for (const [r, c] of hits) hit(r, c, true);
-    for (const [r, c] of cleared) for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) hit(r + dr, c + dc, false);
+    for (const [r, c, kind] of cleared) for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) hit(r + dr, c + dc, false, kind);
     return res;
   }
 
@@ -254,7 +256,7 @@
     const cleared = [], hits = [];
     for (const [r, c] of cl) {
       if (isChain(ob, r, c)) { ob[r][c] = null; ev.chains.push({ r, c }); continue; }
-      if (g[r][c]) { ev.tiles.push({ t: g[r][c], r, c }); cleared.push([r, c]); }
+      if (g[r][c]) { ev.tiles.push({ t: g[r][c], r, c }); cleared.push([r, c, g[r][c].kind]); }
       else if (ob[r][c]) hits.push([r, c]);
     }
     for (const { r, c } of ev.tiles) g[r][c] = null;
@@ -359,6 +361,20 @@
     return { r, c, t };
   }
 
+  // 구름 떠다니기: 구름마다 옆 칸의 평범한 블록과 자리를 바꿈 (특수 블록·다른 방해물 쪽으로는 안 감)
+  function driftClouds(g, ob, rand) {
+    const cl = [], used = new Set(), out = [];
+    for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) if (ob[r][c] && ob[r][c].type === 'cloud') cl.push([r, c]);
+    for (const [r, c] of cl) {
+      const cand = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [r + a, c + b]).filter(([x, y]) => inb(x, y) && !used.has(x * W + y) && g[x][y] && !ob[x][y] && !g[x][y].sp && g[x][y].kind >= 0);
+      if (!cand.length) continue;
+      const [x, y] = cand[Math.floor(rand() * cand.length)], t = g[x][y];
+      ob[x][y] = ob[r][c]; ob[r][c] = null; g[r][c] = t; g[x][y] = null; used.add(x * W + y); used.add(r * W + c);
+      out.push({ from: [r, c], to: [x, y], t });
+    }
+    return out;
+  }
+
   // 보스 공격: 보통 동물 칸 몇 개를 장애물로 바꿈
   function bossAttack(g, ob, rand, boss, n) {
     const type = ['slime', 'crate', 'crate', 'stone', 'ice', 'chain'][boss % 6];
@@ -377,7 +393,7 @@
   function bossAtkN(stage, boss) { const cap = [4, 4, 4, 3, 4, 3][boss % 6]; return Math.min(cap, 2 + Math.floor(stage / 60)); }
   function countOb(ob, type) { let n = 0; for (const row of ob) for (const o of row) if (o && o.type === type) n++; return n; }
 
-  const api = { W, H, K, RAINBOW, BLOCKERS, rng, tile, inb, isVoid, isBlock, isChain, emptyOb, canSwap, findGroups, findMove, fillBoard, newBoard, shuffle, swap, isSpecialCombo, expandClear, comboSeeds, applyDamage, wave, groupSeeds, gravity, holes, pockets, bossAttack, bossAtkN, spreadSlime, countOb, mostCommonKind };
+  const api = { W, H, K, RAINBOW, BLOCKERS, rng, tile, inb, isVoid, isBlock, isChain, emptyOb, canSwap, findGroups, findMove, fillBoard, newBoard, shuffle, swap, isSpecialCombo, expandClear, comboSeeds, applyDamage, wave, groupSeeds, gravity, holes, pockets, bossAttack, bossAtkN, spreadSlime, driftClouds, countOb, mostCommonKind };
   api.setHammerPick = (fn) => { hammerPick = fn; };
   if (typeof module !== 'undefined') module.exports = api; else root.MG = api;
 })(this);
