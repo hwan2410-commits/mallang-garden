@@ -31,7 +31,7 @@ const INTRO = {
   balloon: ['balloon', '동물 풍선', '풍선에 그려진 동물을 바로 옆에서 맞춰야 터져요. 특수 블록과 스킬로도 터뜨릴 수 있어요.'],
   cloud: ['cloud', '졸린 구름', '내가 움직일 때마다 옆 칸으로 둥실 떠다녀요. 옆에서 한 번 맞추면 사라져요.'],
 };
-const VERSION = '1.1.0';
+const VERSION = '1.1.1', HURRY = 5;   // HURRY: 남은 이동이 이만큼 이하이면 음악이 빨라짐
 const CONTINUE_PRICE = [300, 600, 900], MOVE_COIN = 5;
 const BOSS_NAMES = ['장난꾸러기 슬라임 대장', '투덜 까마귀', '너구리 도둑', '선글라스 두더지', '심술 말벌', '졸린 구름 유령'];
 // 보스마다 고유 규칙 1개 (61단계부터 2회차는 강화판: 규칙 하나 더 + 색 바뀜 + 이름 앞에 '강화')
@@ -122,14 +122,20 @@ const bgm = (() => {
     o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
     o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + .05);
   }
-  let mode = 'lobby';
-  const TEMPO = { lobby: 210, play: 150, boss: 125, bonus: 112 };
+  let mode = 'lobby', hurry = false, want = false;
+  // 평소엔 느긋하게, 이동이 얼마 안 남았을 때(hurry)만 빠르게
+  const TEMPO = { lobby: 210, play: 205, boss: 185, bonus: 165 }, FAST = { play: 150, boss: 125 };
+  const gap = () => (hurry && FAST[mode]) || TEMPO[mode];
+  // 게임 중 느긋한 멜로디 (8마디, -1은 쉼)
+  const MEL = [[16, -1, -1, 19, -1, 16, -1, -1], [14, -1, -1, 19, -1, 14, -1, -1], [12, -1, -1, 16, -1, 21, -1, -1], [21, -1, 19, -1, 17, -1, -1, -1],
+    [19, -1, -1, 16, -1, 24, -1, -1], [23, -1, -1, 19, -1, 14, -1, -1], [16, -1, -1, 21, -1, 19, -1, 16], [17, -1, 16, -1, 14, -1, 12, -1]];
   // 게임 중 음악: 같은 동물 마을 음높이를 쓰되 다른 코드 진행 + 통통 튀는 아르페지오 + 박자 베이스
   const PPROG = [[0, 4, 7, 12], [7, 11, 14, 19], [9, 12, 16, 21], [5, 9, 12, 17]];
   const BPROG = [[0, 3, 7, 12], [0, 3, 7, 10], [-2, 2, 5, 9], [-4, 0, 3, 7]];   // 보스: 단조의 긴장감
   const ARP = [0, 1, 2, 3, 2, 1, 2, 3];
   function tick() {
     if (!AC || !bgmOn || window.__comicQuiet || document.hidden) return;
+    if (hurry !== want && step % 8 === 0) { hurry = want; restart(); }   // 마디가 바뀔 때 자연스럽게 빨라지고 느려짐
     const t = AC.currentTime + .05, base = BASE[((theme % BASE.length) + BASE.length) % BASE.length], bar = Math.floor(step / 8) % 4;
     const hz = (semi) => base * Math.pow(2, semi / 12);
     if (mode === 'lobby') {
@@ -137,6 +143,18 @@ const bgm = (() => {
       if (step % 8 === 0) note(hz(ch[0] - 12), t, 1.1, 'sine', .05);
       if (step % 2 === 0) { const r = Math.sin(step * 12.9898 + theme) * 43758.5453; const pick = SC[Math.floor((r - Math.floor(r)) * SC.length)]; note(hz(pick), t, .32, 'triangle', .035); }
       if (step % 4 === 2) note(hz(ch[1]), t, .2, 'sine', .018);
+    } else if (mode === 'bonus' || (mode === 'play' && !hurry)) {
+      const ch = PPROG[bar], m = MEL[Math.floor(step / 8) % 8][step % 8];
+      if (step % 8 === 0) note(hz(ch[0] - 12), t, 1.4, 'sine', .055);
+      if (step % 8 === 4) note(hz(ch[2] - 12), t, .7, 'sine', .028);
+      if (step % 4 === 2) { note(hz(ch[1]), t, .22, 'sine', .014); note(hz(ch[2]), t, .22, 'sine', .012); }
+      if (m >= 0) note(hz(m), t, .5, 'triangle', .034);
+      if (mode === 'bonus' && step % 8 === 6) note(hz(ch[3] + 12), t, .3, 'sine', .022);
+    } else if (mode === 'boss' && !hurry) {
+      const ch = BPROG[bar];
+      if (step % 4 === 0) note(hz(ch[0] - 12), t, .5, 'triangle', .06);
+      if (step % 2 === 0) note(hz(ch[ARP[step % 8]]), t, .26, 'triangle', .03);
+      if (step % 8 === 7) note(hz(ch[0] - 5), t, .14, 'sine', .03);
     } else {
       const boss = mode === 'boss', ch = (boss ? BPROG : PPROG)[bar], dur = boss ? .16 : .2;
       if (step % 4 === 0) note(hz(ch[0] - 12), t, boss ? .3 : .38, boss ? 'triangle' : 'sine', boss ? .07 : .06);          // 박자 베이스
@@ -146,11 +164,13 @@ const bgm = (() => {
     }
     step++;
   }
-  function restart() { if (timer) { clearInterval(timer); timer = setInterval(tick, TEMPO[mode]); } }
+  function restart() { if (timer) { clearInterval(timer); timer = setInterval(tick, gap()); } }
   return {
-    start() { if (timer || !AC) return; timer = setInterval(tick, TEMPO[mode]); },
+    start() { if (timer || !AC) return; timer = setInterval(tick, gap()); },
     setTheme(k) { theme = k; },
-    setMode(m) { if (m === mode) return; mode = m; step = 0; restart(); },
+    setMode(m) { want = false; if (m === mode && !hurry) return; hurry = false; mode = m; step = 0; restart(); },
+    setHurry(v) { want = !!v; },
+    get info() { return { mode, hurry, gap: gap() }; },
   };
 })();
 // ---------- 효과음: 일레븐랩스로 만든 귀여운 효과음(WAV, 앞쪽 무음 제거) — 못 불러오면 코드로 만든 소리 ----------
@@ -572,6 +592,7 @@ function showIntro(type) {
 function goalImg(g) { return g.type === 'boss' ? 'boss_' + g.boss : g.type === 'animal' ? tileImg(g.kind) : OBI[g.type]; }
 function goalName(g) { return g.type === 'boss' ? BOSS_NAMES[g.boss] : g.type === 'animal' ? animalName(g.kind) : OBN[g.type]; }
 function renderHud() {
+  bgm.setHurry(inGame && !over && mode !== 'bonus' && moves > 0 && moves <= HURRY && !allDone());
   $('stageN').textContent = stage;
   $('movesN').textContent = moves;
   { const cn = Math.max(0, SAVE.coins - coinHold); $('coinN').textContent = cn >= 100000 ? (Math.floor(cn / 1000) / 10) + '만' : cn.toLocaleString('ko-KR'); }
